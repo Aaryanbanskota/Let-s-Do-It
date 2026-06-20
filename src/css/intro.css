@@ -1,0 +1,314 @@
+/* ═══════════════════════════════════════════════════════
+   intro.css  —  Landing / intro page styles
+   Covers: hero section, hero clock, welcome modal,
+           old timezone modal, responsive breakpoints
+═══════════════════════════════════════════════════════ */
+
+/* ── Hero section ───────────────────────────────────── */
+.hero {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 80px 100px 80px;
+  gap: 24px;
+}
+
+.hero-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background-color: rgba(73, 153, 102, 0.15);
+  border: 1px solid rgba(73, 153, 102, 0.3);
+  padding: 8px 18px;
+  border-radius: 30px;
+  margin-bottom: 24px;
+}
+.hero-badge-emoji { font-size: 18px; }
+.hero-badge-text {
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: -0.2px;
+}
+
+.hero-headline {
+  font-family: var(--font);
+  font-weight: 800;
+  font-size: 128px;
+  line-height: 1.1;
+  color: var(--white);
+  letter-spacing: -2px;
+  margin-bottom: 24px;
+  white-space: nowrap;
+}
+
+.hero-sub {
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 38px;
+  line-height: 1.25;
+  color: var(--white);
+  letter-spacing: -0.5px;
+  margin-bottom: 56px;
+}
+
+/* Hero CTA button */
+.hero-cta {
+  width: 446px;
+  height: 154px;
+  background-color: var(--nav-btn);
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hero-cta:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+}
+.hero-cta-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 24px 0 36px;
+}
+.hero-cta-text {
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 32px;
+  color: var(--white);
+  text-align: left;
+  line-height: 1.2;
+}
+
+/* ── Hero right — analog clock ──────────────────────── */
+.hero-right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+
+.hero-clock-wrap {
+  position: relative;
+}
+
+/* "Click to customize" tooltip that appears on hover */
+.hero-clock-click-hint {
+  position: absolute;
+  bottom: -36px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.5);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 16px;
+  border-radius: 20px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.hero-clock-wrap:hover .hero-clock-click-hint { opacity: 1; }
+
+.clock-canvas.clock-hero {
+  width: 640px;
+  height: 640px;
+  border-radius: 50%;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  transition: transform 0.2s ease, filter 0.2s ease;
+  cursor: pointer;
+}
+.clock-canvas.clock-hero:hover {
+  transform: scale(1.02);
+  filter: brightness(1.05);
+}
+
+/* Old timezone badge (kept for backward compat) */
+.clock-timezone-badge {
+  position: relative;
+  margin-top: 28px;
+  display: inline-block;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: var(--nav-btn);
+  border: 2px solid var(--green);
+  color: var(--white);
+  padding: 8px 20px;
+  border-radius: 20px;
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  transition: background 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+}
+.clock-timezone-badge:hover {
+  background-color: #3d4455;
+  transform: translateX(-50%) translateY(-2px);
+}
+
+/* ── Old timezone selection modal (legacy) ──────────── */
+.timezone-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background-color: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.timezone-modal {
+  width: 520px;
+  max-width: 90%;
+  background-color: #FFFAFA;
+  border-radius: 24px;
+  padding: 32px;
+  color: #222325;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.timezone-modal-title {
+  font-family: var(--font);
+  font-size: 32px;
+  font-weight: 800;
+  text-align: center;
+}
+.timezone-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+.timezone-list::-webkit-scrollbar       { width: 6px; }
+.timezone-list::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+.timezone-list::-webkit-scrollbar-thumb { background: #ccc;    border-radius: 4px; }
+.timezone-item {
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 700;
+  background-color: #f0f2f5;
+  border: 2px solid transparent;
+  color: #222325;
+  padding: 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+}
+.timezone-item:hover        { background-color: #e2e5e9; }
+.timezone-item.active       { background-color: rgba(73,153,102,0.15); border-color: var(--green); color: var(--green); }
+.timezone-modal-close {
+  align-self: center;
+  font-family: var(--font);
+  font-size: 18px;
+  font-weight: 700;
+  background-color: #222325;
+  color: var(--white);
+  border: none;
+  padding: 12px 36px;
+  border-radius: 30px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.timezone-modal-close:hover { background-color: #333; }
+
+/* ── Welcome modal ──────────────────────────────────── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background-color: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.modal-overlay.modal-visible   { opacity: 1; pointer-events: all; }
+.modal-box {
+  width: 796px;
+  height: 262px;
+  background-color: #FFFAFA;
+  border-radius: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: -300px;
+  transition: margin-top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+.modal-overlay.modal-visible .modal-box { margin-top: 100px; }
+.modal-inner-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 60px;
+}
+.modal-circle-arrow {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.modal-headline {
+  font-family: var(--font);
+  font-weight: 800;
+  font-size: 52px;
+  color: #222325;
+  line-height: 1.1;
+}
+.modal-sub {
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 32px;
+  color: #555555;
+  line-height: 1.2;
+}
+
+/* ── Responsive ─────────────────────────────────────── */
+@media (max-width: 1280px) {
+  .hero          { padding: 0 40px 80px 40px; }
+  .hero-headline { font-size: 96px; }
+  .hero-sub      { font-size: 32px; }
+  .clock-canvas.clock-hero { width: 340px; height: 340px; }
+}
+
+@media (max-width: 1024px) {
+  .hero           { flex-direction: column; text-align: center; align-items: center; padding-bottom: 60px; }
+  .hero-left      { align-items: center; }
+  .hero-headline  { font-size: 80px; }
+  .hero-sub       { font-size: 28px; }
+  .modal-box      { width: 90%; height: auto; padding: 40px 24px; }
+}

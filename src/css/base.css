@@ -1,0 +1,50 @@
+/* ═══════════════════════════════════════════════════════
+   base.css  —  Reset, CSS variables & global defaults
+   Imported once in main.jsx / index.css
+═══════════════════════════════════════════════════════ */
+
+/* ── Reset ──────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ── Design tokens ──────────────────────────────────── */
+:root {
+  --bg:      #222325;
+  --nav-btn: #343A47;
+  --green:   #499966;
+  --white:   #ffffff;
+  --font:    'K2D', sans-serif;
+}
+
+/* ── Global defaults ────────────────────────────────── */
+html, body {
+  background-color: var(--bg);
+  color: var(--white);
+  font-family: var(--font);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── App shell ──────────────────────────────────────── */
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--bg);
+  position: relative;
+}
+
+/* ── Page transition ────────────────────────────────── */
+@keyframes pageFadeInSlideUp {
+  0%   { opacity: 0; transform: translateY(15px) scale(0.99); }
+  100% { opacity: 1; transform: none; }
+}
+
+.page-container {
+  animation: pageFadeInSlideUp 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  width: 100%;
+  height: 100%;
+}

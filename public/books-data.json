@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "title": "Grid of 12",
+    "file": "https://www.mediafire.com/file/67cfw9yb17lp5gv/gride-of12.pdf/file",
+    "type": "pdf"
+  },
+  {
+    "id": 2,
+    "title": "c#",
+    "file": "https://www.introprogramming.info/wp-content/uploads/2013/07/Books/CSharpEn/Fundamentals-of-Computer-Programming-with-CSharp-Nakov-eBook-v2013.pdf",
+    "type": "pdf"
+  },
+  {
+    "id": 3,
+    "title": "Contemporary Technology and Its Limitations",
+    "file": "https://drive.google.com/file/d/190Rn4IQJxLbPpB0p4aj-U33FMDxLNlO2/view?usp=sharing",
+    "type": "pdf"
+  }
+]
