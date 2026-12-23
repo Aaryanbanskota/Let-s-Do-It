@@ -192,14 +192,14 @@ export function ProfileDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[94vw] max-w-4xl overflow-hidden border-border/70 bg-card/95 p-0 backdrop-blur-2xl sm:max-w-4xl">
-        <div className="grid min-h-[560px] sm:grid-cols-[240px_1fr]">
+      <DialogContent className="flex max-h-[88dvh] w-[94vw] max-w-4xl flex-col overflow-hidden border-border/70 bg-card/95 p-0 backdrop-blur-2xl sm:max-w-4xl">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:grid sm:min-h-[560px] sm:grid-cols-[240px_1fr] sm:overflow-hidden">
           {/* Left Modal Rail */}
-          <div className="flex flex-col justify-between border-b border-border/50 bg-muted/25 p-6 sm:border-r sm:border-b-0">
-            <div className="flex flex-col gap-6">
+          <div className="flex shrink-0 flex-col justify-between border-b border-border/50 bg-muted/25 p-4 sm:border-r sm:border-b-0 sm:p-6">
+            <div className="flex flex-col gap-4 sm:gap-6">
               <div className="flex items-center gap-3">
-                <Avatar className="size-12">
-                  <AvatarFallback className="font-mono text-sm font-semibold">
+                <Avatar className="size-10 sm:size-12">
+                  <AvatarFallback className="font-mono text-xs font-semibold sm:text-sm">
                     {initials || "FL"}
                   </AvatarFallback>
                 </Avatar>
@@ -214,7 +214,7 @@ export function ProfileDialog({
                 </div>
               </div>
 
-              <nav className="flex flex-col gap-1.5">
+              <nav className="flex flex-wrap gap-1.5 sm:flex-col">
                 {navButtons.map((item) => {
                   const Icon = item.icon;
                   const active = section === item.id;
@@ -227,13 +227,13 @@ export function ProfileDialog({
                         setSection(item.id);
                       }}
                       className={cn(
-                        "flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm transition-colors",
+                        "flex items-center gap-2 rounded-xl px-3 py-2 text-left text-xs transition-colors sm:gap-2.5 sm:px-3.5 sm:py-2.5 sm:text-sm",
                         active
                           ? "bg-background font-medium text-foreground shadow-sm"
                           : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
                       )}
                     >
-                      <Icon className="size-4 shrink-0" />
+                      <Icon className="size-3.5 shrink-0 sm:size-4" />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -247,7 +247,7 @@ export function ProfileDialog({
           </div>
 
           {/* Right Detail Panel */}
-          <div className="flex min-w-0 flex-col gap-5 overflow-y-auto p-7 sm:max-h-[82vh] sm:p-9">
+          <div className="flex min-w-0 flex-col gap-5 p-5 pb-8 sm:max-h-[82vh] sm:overflow-y-auto sm:p-9">
             <DialogHeader>
               <DialogTitle className="font-heading text-3xl font-normal">
                 {section === "general" && "General Settings"}

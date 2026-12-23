@@ -195,6 +195,22 @@ export function DashboardView({
 
   return (
     <div className="flex min-h-full w-full items-center justify-center gap-6 px-2 py-2 sm:px-6 lg:h-full lg:gap-8 lg:px-10">
+      {/* Fallback Show Calendar button on mobile/tablet if collapsed before resize */}
+      {!calendarOpen && (
+        <button
+          type="button"
+          onClick={() => {
+            playTickSound(playSound);
+            setCalendarOpen(true);
+          }}
+          aria-label="Show calendar"
+          className="flex items-center gap-2 rounded-lg border border-border/60 bg-background/70 px-4 py-2 font-mono text-xs text-foreground backdrop-blur-md transition-colors hover:bg-background/90 lg:hidden"
+        >
+          <PanelLeftOpen className="size-4" />
+          <span>Show Calendar</span>
+        </button>
+      )}
+
       {/* Left: Smoothly Collapsible Calendar (Only Calendar shown on mobile/tablet) */}
       <div
         className={cn(
@@ -214,7 +230,7 @@ export function DashboardView({
                   setCalendarOpen(false);
                 }}
                 aria-label="Collapse calendar"
-                className="rounded-md border border-border/60 bg-card/70 p-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                className="hidden rounded-md border border-border/60 bg-card/70 p-1.5 text-muted-foreground transition-colors hover:text-foreground lg:inline-flex"
               >
                 <PanelLeftClose className="size-4" />
               </button>
