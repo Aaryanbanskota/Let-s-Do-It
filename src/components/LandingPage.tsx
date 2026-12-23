@@ -63,6 +63,7 @@ interface LandingPageProps {
   onCyclePreference: () => void;
   onEnterWorkspace: () => void;
   onOpenDoc: (section: DocSectionId) => void;
+  onOpenUpdates: () => void;
 }
 
 export function LandingPage({
@@ -73,6 +74,7 @@ export function LandingPage({
   onCyclePreference,
   onEnterWorkspace,
   onOpenDoc,
+  onOpenUpdates,
 }: LandingPageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
@@ -754,6 +756,13 @@ export function LandingPage({
                   className="text-left text-muted-foreground hover:text-foreground"
                 >
                   Terms of Service
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenUpdates}
+                  className="text-left text-muted-foreground hover:text-foreground"
+                >
+                  Update Logs
                 </button>
                 <a
                   href="/sitemap.xml"

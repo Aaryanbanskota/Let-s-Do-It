@@ -92,9 +92,7 @@ export function ProfileDialog({
   onImportBackup,
 }: ProfileDialogProps) {
   const [section, setSection] = useState<ProfileSection>("general");
-  const [handleInput, setHandleInput] = useState(
-    profile.cloudHandle || "focused-user"
-  );
+  const [cloudNotice, setCloudNotice] = useState(false);
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bgUploadRef = useRef<HTMLInputElement>(null);
@@ -108,15 +106,9 @@ export function ProfileDialog({
 
   const currentBg = profile.customBackground;
 
-  const handleSwitchToCloud = () => {
-    const cleanHandle = handleInput
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9-_]/g, "-");
-    onUpdateProfile({
-      accountType: "cloud",
-      cloudHandle: cleanHandle || "focused-user",
-    });
+  const handleCloudComingSoon = () => {
+    playTickSound(profile.playSound);
+    setCloudNotice(true);
   };
 
   const handleDownloadBackup = () => {
@@ -623,52 +615,42 @@ export function ProfileDialog({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between rounded-xl border p-4">
-                  <div className="flex items-center gap-3">
-                    {profile.accountType === "cloud" ? (
-                      <Cloud className="size-5 text-primary" />
-                    ) : (
+                <div className="flex flex-col gap-3 rounded-xl border p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
                       <HardDrive className="size-5 text-muted-foreground" />
-                    )}
-                    <div>
-                      <p className="text-sm font-semibold">
-                        {profile.accountType === "cloud"
-                          ? `Cloud Account (@${profile.cloudHandle})`
-                          : "Local Account (Default)"}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {profile.accountType === "cloud"
-                          ? "Public streak link is active."
-                          : "Data stays on this device. Public streak link is off."}
-                      </p>
+                      <div>
+                        <p className="text-sm font-semibold">
+                          Local Account (Default)
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Data stays on this device. Cloud sync &amp; auth coming soon.
+                        </p>
+                      </div>
                     </div>
+                    <Badge variant="secondary">Local</Badge>
                   </div>
-                  <Badge variant={profile.accountType === "cloud" ? "default" : "secondary"}>
-                    {profile.accountType === "cloud" ? "Cloud" : "Local"}
-                  </Badge>
-                </div>
 
-                {profile.accountType === "local" ? (
-                  <div className="flex items-center gap-2">
-                    <Input
-                      value={handleInput}
-                      onChange={(e) => setHandleInput(e.target.value)}
-                      placeholder="Choose a public handle"
-                      className="font-mono text-xs"
-                    />
-                    <Button type="button" onClick={handleSwitchToCloud}>
-                      Switch to Cloud
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleCloudComingSoon}
+                      aria-disabled="true"
+                      className="gap-1.5 opacity-70"
+                    >
+                      <Cloud className="size-3.5" />
+                      Switch to Cloud Account
                     </Button>
                   </div>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => onUpdateProfile({ accountType: "local" })}
-                  >
-                    Switch Back to Local Account
-                  </Button>
-                )}
+
+                  {cloudNotice && (
+                    <div className="animate-in fade-in-0 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3.5 py-2.5 text-xs text-amber-200 duration-150">
+                      This feature is going to come in later updates.
+                    </div>
+                  )}
+                </div>
 
                 <div className="flex items-center justify-between pt-1">
                   <div>

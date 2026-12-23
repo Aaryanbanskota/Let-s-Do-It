@@ -13,10 +13,12 @@ import {
 
 import { FullscreenGate } from "@/components/FullscreenGate";
 import { LandingPage } from "@/components/LandingPage";
+import { NotFoundPage } from "@/components/NotFoundPage";
 import {
   type DocSectionId,
   SectionDocPage,
 } from "@/components/SectionDocPage";
+import { UpdateLogsPage } from "@/components/UpdateLogsPage";
 import { AnalyticsView } from "@/components/workspace/AnalyticsView";
 import { DashboardView } from "@/components/workspace/DashboardView";
 import { EngramView } from "@/components/workspace/EngramView";
@@ -44,11 +46,54 @@ import {
 import { cn } from "@/lib/utils";
 import type { AppPage } from "@/types/app";
 
+type AppView = "landing" | "docs" | "updates" | "workspace" | "404";
+
+function parseRoute(pathname: string): {
+  view: AppView;
+  page?: AppPage;
+} {
+  const clean = pathname.toLowerCase().replace(/\/+$/, "") || "/";
+  if (clean === "/") return { view: "landing" };
+  if (clean === "/dashboard" || clean === "/calendar") {
+    return { view: "workspace", page: "dashboard" };
+  }
+  if (clean === "/focusmode" || clean === "/focus") {
+    return { view: "workspace", page: "focus" };
+  }
+  if (clean === "/subjects") {
+    return { view: "workspace", page: "subjects" };
+  }
+  if (clean === "/analytics") {
+    return { view: "workspace", page: "analytics" };
+  }
+  if (clean === "/plan" || clean === "/examplan") {
+    return { view: "workspace", page: "plan" };
+  }
+  if (clean === "/engram") {
+    return { view: "workspace", page: "engram" };
+  }
+  if (clean === "/docs" || clean === "/documentation") {
+    return { view: "docs" };
+  }
+  if (clean === "/updatelogs" || clean === "/updates") {
+    return { view: "updates" };
+  }
+  return { view: "404" };
+}
+
+const PAGE_TO_PATH: Record<AppPage, string> = {
+  dashboard: "/dashboard",
+  analytics: "/analytics",
+  focus: "/focusmode",
+  subjects: "/subjects",
+  plan: "/plan",
+  engram: "/engram",
+};
+
 export function App() {
   const {
     mode,
     preference,
-    setPreference,
     cyclePreference,
     backgroundImage,
   } = useTimeOfDay();
@@ -56,9 +101,49 @@ export function App() {
     useFullscreenGuard();
   const store = useStudyStore();
 
-  const [view, setView] = useState<"landing" | "docs" | "workspace">("landing");
+  const initialRoute = parseRoute(
+    typeof window !== "undefined" ? window.location.pathname : "/"
+  );
+
+  const [view, setView] = useState<AppView>(initialRoute.view);
   const [docSection, setDocSection] = useState<DocSectionId>("problem");
-  const [activePage, setActivePage] = useState<AppPage>("dashboard");
+  const [activePage, setActivePage] = useState<AppPage>(
+    initialRoute.page ?? "dashboard"
+  );
+  const [attemptedPath, setAttemptedPath] = useState(
+    typeof window !== "undefined" ? window.location.pathname : "/"
+  );
+
+  const navigateTo = (nextView: AppView, nextPage?: AppPage) => {
+    setView(nextView);
+    if (nextPage) setActivePage(nextPage);
+    if (typeof window !== "undefined") {
+      const targetPath =
+        nextView === "landing"
+          ? "/"
+          : nextView === "docs"
+            ? "/docs"
+            : nextView === "updates"
+              ? "/updatelogs"
+              : nextView === "workspace"
+                ? PAGE_TO_PATH[nextPage ?? activePage]
+                : window.location.pathname;
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState(null, "", targetPath);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseRoute(window.location.pathname);
+      setView(parsed.view);
+      if (parsed.page) setActivePage(parsed.page);
+      setAttemptedPath(window.location.pathname);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
   const [profileOpen, setProfileOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [toolOpen, setToolOpen] = useState(false);
@@ -293,19 +378,31 @@ export function App() {
           backgroundImage={backgroundImage}
           isFullscreen={effectiveFullscreen}
           onCyclePreference={cyclePreference}
-          onEnterWorkspace={() => setView("workspace")}
+          onEnterWorkspace={() => navigateTo("workspace", "dashboard")}
           onOpenDoc={(section) => {
             setDocSection(section);
-            setView("docs");
+            navigateTo("docs");
           }}
+          onOpenUpdates={() => navigateTo("updates")}
         />
       ) : view === "docs" ? (
         <SectionDocPage
           sectionId={docSection}
           mode={mode}
           onSelectSection={setDocSection}
-          onBackToLanding={() => setView("landing")}
-          onEnterWorkspace={() => setView("workspace")}
+          onBackToLanding={() => navigateTo("landing")}
+          onEnterWorkspace={() => navigateTo("workspace", "dashboard")}
+        />
+      ) : view === "updates" ? (
+        <UpdateLogsPage
+          onBackToLanding={() => navigateTo("landing")}
+          onEnterWorkspace={() => navigateTo("workspace", "dashboard")}
+        />
+      ) : view === "404" ? (
+        <NotFoundPage
+          attemptedPath={attemptedPath}
+          onBackToLanding={() => navigateTo("landing")}
+          onEnterWorkspace={() => navigateTo("workspace", "dashboard")}
         />
       ) : (
         <div className="relative flex h-screen w-screen flex-col overflow-hidden">
@@ -349,7 +446,7 @@ export function App() {
           <header className="relative z-20 flex items-center justify-between px-6 pt-4 pb-2">
             <button
               type="button"
-              onClick={() => setView("landing")}
+              onClick={() => navigateTo("landing")}
               className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-80"
               title="Back to Landing Page"
             >
@@ -552,7 +649,7 @@ export function App() {
             activePage={activePage}
             onSelectPage={(page) => {
               playTickSound(store.state.profile.playSound);
-              setActivePage(page);
+              navigateTo("workspace", page);
             }}
             labelMode={labelMode}
             onToggleLabelMode={() => {
@@ -611,7 +708,7 @@ export function App() {
                   onUpdateWeeklyGoal={store.updateSubjectWeeklyGoal}
                   onStudySubject={(id) => {
                     timer.setSelectedSubjectId(id);
-                    setActivePage("focus");
+                    navigateTo("workspace", "focus");
                   }}
                   onDeleteSubject={store.deleteSubject}
                 />
@@ -699,7 +796,7 @@ export function App() {
             onChangeTargetHours={store.setTargetHours}
             onUpdateProfile={store.updateProfile}
             timePreference={preference}
-            onSetTimePreference={setPreference}
+            onSetTimePreference={() => {}}
             onResetData={store.resetAllData}
             onExportBackup={store.exportBackupJson}
             onImportBackup={store.importBackupJson}
