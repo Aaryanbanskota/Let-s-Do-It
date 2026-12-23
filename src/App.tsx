@@ -1,0 +1,685 @@
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import {
+  AlertTriangle,
+  Headphones,
+  ListTodo,
+  Share2,
+  StickyNote,
+  UserCircle2,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+
+import { FullscreenGate } from "@/components/FullscreenGate";
+import { LandingPage } from "@/components/LandingPage";
+import {
+  type DocSectionId,
+  SectionDocPage,
+} from "@/components/SectionDocPage";
+import { AnalyticsView } from "@/components/workspace/AnalyticsView";
+import { DashboardView } from "@/components/workspace/DashboardView";
+import { EngramView } from "@/components/workspace/EngramView";
+import { ExamPlanView } from "@/components/workspace/ExamPlanView";
+import { FloatingWorkspaceTool } from "@/components/workspace/FloatingWorkspaceTool";
+import { FocusView } from "@/components/workspace/FocusView";
+import { ProfileDialog } from "@/components/workspace/ProfileDialog";
+import { SessionCompleteOverlay } from "@/components/workspace/SessionCompleteOverlay";
+import { ShareStreakDialog } from "@/components/workspace/ShareStreakDialog";
+import { SideNav } from "@/components/workspace/SideNav";
+import { SubjectsView } from "@/components/workspace/SubjectsView";
+import { type TimerMode, useFocusTimer } from "@/hooks/useFocusTimer";
+import { useFullscreenGuard } from "@/hooks/useFullscreenGuard";
+import {
+  calculatePenaltyMinutes,
+  useStudyStore,
+} from "@/hooks/useStudyStore";
+import { useTimeOfDay } from "@/hooks/useTimeOfDay";
+import {
+  type AmbientMode,
+  playPenaltySound,
+  playTickSound,
+  setAmbientSound,
+} from "@/lib/sound";
+import { cn } from "@/lib/utils";
+import type { AppPage } from "@/types/app";
+
+export function App() {
+  const {
+    mode,
+    preference,
+    setPreference,
+    cyclePreference,
+    backgroundImage,
+  } = useTimeOfDay();
+  const { isFullscreen, hasExitedOnce, errorMessage, enterFullscreen } =
+    useFullscreenGuard();
+  const store = useStudyStore();
+
+  const [view, setView] = useState<"landing" | "docs" | "workspace">("landing");
+  const [docSection, setDocSection] = useState<DocSectionId>("problem");
+  const [activePage, setActivePage] = useState<AppPage>("dashboard");
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [toolOpen, setToolOpen] = useState(false);
+  const [toolTab, setToolTab] = useState<"notes" | "todo">("notes");
+  const [ambientMode, setAmbientMode] = useState<AmbientMode>("off");
+  const [headphonesConnected, setHeadphonesConnected] = useState(false);
+  const [videoAudioOpen, setVideoAudioOpen] = useState(false);
+  const [videoMuted, setVideoMuted] = useState(true);
+  const [videoVolume, setVideoVolume] = useState(70);
+  const bgVideoRef = useRef<HTMLVideoElement>(null);
+  const [windowBlurWarning, setWindowBlurWarning] = useState(false);
+  const [exitedDuringTimer, setExitedDuringTimer] = useState(false);
+
+  const requireFullscreen = store.state.profile.requireFullscreen ?? true;
+  const effectiveFullscreen = requireFullscreen ? isFullscreen : true;
+  const customBg = store.state.profile.customBackground ?? null;
+
+  const [pendingSession, setPendingSession] = useState<{
+    minutes: number;
+    subjectId: string | null;
+    mode: TimerMode;
+  } | null>(null);
+
+  const timer = useFocusTimer({
+    onRequestConfirmation: (minutes, subjectId, sessionMode) => {
+      setPendingSession({ minutes, subjectId, mode: sessionMode });
+    },
+    playSound: store.state.profile.playSound,
+  });
+
+  // Auto-detect connected headphones (including USB Type-C, Bluetooth, and 3.5mm)
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.enumerateDevices) {
+      return;
+    }
+    const checkDevices = async () => {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const audioOutputs = devices.filter((d) => d.kind === "audiooutput");
+        const audioInputs = devices.filter((d) => d.kind === "audioinput");
+        const hasKeywordMatch = devices.some((d) => {
+          const label = d.label.toLowerCase();
+          return (
+            label.includes("headphone") ||
+            label.includes("headset") ||
+            label.includes("airpod") ||
+            label.includes("earphone") ||
+            label.includes("buds") ||
+            label.includes("bluetooth") ||
+            label.includes("wireless") ||
+            label.includes("type-c") ||
+            label.includes("type c") ||
+            label.includes("usb") ||
+            label.includes("dac") ||
+            label.includes("analog") ||
+            label.includes("external") ||
+            label.includes("anc") ||
+            label.includes("sony") ||
+            label.includes("bose") ||
+            label.includes("jbl") ||
+            label.includes("beats")
+          );
+        });
+        const hasExternalDevice =
+          audioOutputs.length > 1 ||
+          audioInputs.length > 1 ||
+          [...audioOutputs, ...audioInputs].some(
+            (d) =>
+              d.deviceId !== "" &&
+              d.deviceId !== "default" &&
+              d.deviceId !== "communications"
+          );
+        setHeadphonesConnected(hasKeywordMatch || hasExternalDevice);
+      } catch {
+        // Permission or API unavailable
+      }
+    };
+    void checkDevices();
+    navigator.mediaDevices.addEventListener("devicechange", checkDevices);
+    window.addEventListener("focus", checkDevices);
+    const poll = window.setInterval(checkDevices, 3000);
+    return () => {
+      navigator.mediaDevices.removeEventListener("devicechange", checkDevices);
+      window.removeEventListener("focus", checkDevices);
+      window.clearInterval(poll);
+    };
+  }, []);
+
+  // Idle / Tab-Blur Guard: pauses active timer if window loses focus (e.g., Alt+Tab)
+  useEffect(() => {
+    const onBlur = () => {
+      if (
+        (store.state.profile.pauseOnBlur ?? true) &&
+        view === "workspace" &&
+        isFullscreen &&
+        timer.isRunning
+      ) {
+        timer.pause();
+        setWindowBlurWarning(true);
+      }
+    };
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, [isFullscreen, store.state.profile.pauseOnBlur, timer, view]);
+
+  // Sync video volume & mute state
+  useEffect(() => {
+    if (!bgVideoRef.current) return;
+    bgVideoRef.current.volume = videoVolume / 100;
+    bgVideoRef.current.muted = videoMuted;
+  }, [videoVolume, videoMuted, customBg]);
+
+  // Exit fullscreen during active timer -> pause, apply penalty, AND add penalty minutes to active timer
+  const prevFullscreenRef = useRef(effectiveFullscreen);
+  useEffect(() => {
+    if (!effectiveFullscreen) {
+      setProfileOpen(false);
+      setShareOpen(false);
+      setToolOpen(false);
+    }
+    if (
+      requireFullscreen &&
+      prevFullscreenRef.current &&
+      !effectiveFullscreen &&
+      timer.isRunning
+    ) {
+      timer.pause();
+      const addedMins = store.recordFullscreenPenalty();
+      if (addedMins > 0) {
+        timer.addPenaltyMinutesToClock(addedMins);
+      }
+      playPenaltySound(store.state.profile.playSound);
+      setExitedDuringTimer(true);
+    } else if (effectiveFullscreen) {
+      setExitedDuringTimer(false);
+    }
+    prevFullscreenRef.current = effectiveFullscreen;
+  }, [effectiveFullscreen, requireFullscreen, store, timer]);
+
+  useEffect(() => {
+    setAmbientSound(ambientMode);
+    return () => setAmbientSound("off");
+  }, [ambientMode]);
+
+  // Global keyboard shortcuts inside workspace
+  useEffect(() => {
+    if (view !== "workspace" || !effectiveFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (timer.isRunning) timer.pause();
+        else timer.start();
+      } else if (e.key.toLowerCase() === "f") {
+        timer.finish();
+      } else if (e.key.toLowerCase() === "n") {
+        setToolTab("notes");
+        setToolOpen((o) => !o);
+      } else if (e.key.toLowerCase() === "t") {
+        setToolTab("todo");
+        setToolOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isFullscreen, timer, view]);
+
+  const pageWrapperRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (view !== "workspace" || !pageWrapperRef.current) return;
+    gsap.fromTo(
+      pageWrapperRef.current,
+      { y: 14, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.4, ease: "power3.out", clearProps: "transform" }
+    );
+  }, [activePage, view]);
+
+  const cycleAmbient = () => {
+    playTickSound(store.state.profile.playSound);
+    setAmbientMode((prev) =>
+      prev === "off" ? "brown" : prev === "brown" ? "rain" : "off"
+    );
+  };
+
+  const openTool = (tab: "notes" | "todo") => {
+    playTickSound(store.state.profile.playSound);
+    if (toolOpen && toolTab === tab) {
+      setToolOpen(false);
+    } else {
+      setToolTab(tab);
+      setToolOpen(true);
+    }
+  };
+
+  const currentPenaltyMinutes =
+    store.state.penalty.lastPenaltyMinutes ||
+    calculatePenaltyMinutes(store.state.targetHours);
+
+  const labelMode = store.state.profile.sidebarLabelMode ?? "always";
+
+  return (
+    <div className="relative min-h-screen bg-background text-foreground">
+      <FullscreenGate
+        isFullscreen={effectiveFullscreen}
+        hasExitedOnce={hasExitedOnce}
+        exitedDuringTimer={exitedDuringTimer}
+        penaltyMinutes={currentPenaltyMinutes}
+        targetHours={store.state.targetHours}
+        errorMessage={errorMessage}
+        onEnterFullscreen={enterFullscreen}
+        mode={mode}
+        backgroundImage={backgroundImage}
+      />
+
+      {view === "landing" ? (
+        <LandingPage
+          mode={mode}
+          preference={preference}
+          backgroundImage={backgroundImage}
+          isFullscreen={effectiveFullscreen}
+          onCyclePreference={cyclePreference}
+          onEnterWorkspace={() => setView("workspace")}
+          onOpenDoc={(section) => {
+            setDocSection(section);
+            setView("docs");
+          }}
+        />
+      ) : view === "docs" ? (
+        <SectionDocPage
+          sectionId={docSection}
+          mode={mode}
+          onSelectSection={setDocSection}
+          onBackToLanding={() => setView("landing")}
+          onEnterWorkspace={() => setView("workspace")}
+        />
+      ) : (
+        <div className="relative flex h-screen w-screen flex-col overflow-hidden">
+          {/* Adaptive Day/Night or Custom Image/GIF/Video Background */}
+          <div className="pointer-events-none fixed inset-0 overflow-hidden bg-background">
+            {customBg?.kind === "video" ? (
+              <video
+                ref={bgVideoRef}
+                src={customBg.url}
+                autoPlay
+                loop
+                muted={videoMuted}
+                playsInline
+                style={{
+                  objectFit: customBg.fit,
+                  transform: `scale(${customBg.zoom / 100})`,
+                }}
+                className="h-full w-full transition-transform duration-300"
+              />
+            ) : (
+              <img
+                src={customBg ? customBg.url : backgroundImage}
+                alt="Workspace background"
+                style={{
+                  objectFit: customBg ? customBg.fit : "cover",
+                  transform: `scale(${(customBg?.zoom ?? 100) / 100})`,
+                }}
+                className="h-full w-full transition-transform duration-300"
+              />
+            )}
+          </div>
+          <div
+            className={
+              mode === "night"
+                ? "pointer-events-none fixed inset-0 bg-black/65"
+                : "pointer-events-none fixed inset-0 bg-background/70"
+            }
+          />
+
+          {/* Top Bar */}
+          <header className="relative z-20 flex items-center justify-between px-6 pt-4 pb-2">
+            <button
+              type="button"
+              onClick={() => setView("landing")}
+              className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-80"
+              title="Back to Landing Page"
+            >
+              <img
+                src={mode === "day" ? "/lets-logo-white.png" : "/lets-logo-black.png"}
+                alt="Let's Do It"
+                className="h-6 w-auto object-contain"
+              />
+              <span className="font-heading text-lg tracking-tight">
+                Let&apos;s Do It
+              </span>
+            </button>
+
+            <div className="flex items-center gap-2.5">
+              {windowBlurWarning && (
+                <button
+                  type="button"
+                  onClick={() => setWindowBlurWarning(false)}
+                  className="flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 font-mono text-[11px] text-amber-300"
+                >
+                  <AlertTriangle className="size-3" />
+                  Window Focus Lost · Paused (Dismiss)
+                </button>
+              )}
+
+              {store.state.penalty.totalPenaltyDebtMinutes > 0 && (
+                <span className="flex items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/15 px-3 py-1 font-mono text-[11px] text-destructive">
+                  <AlertTriangle className="size-3" />
+                  +{store.state.penalty.totalPenaltyDebtMinutes}m debt
+                </span>
+              )}
+
+              {/* Headphone / Ambient Soundscape Toggle (Turns blue when headphones connected) */}
+              <button
+                type="button"
+                onClick={cycleAmbient}
+                title={
+                  headphonesConnected
+                    ? `Headphones connected · Ambient Sound: ${ambientMode}`
+                    : `No headphones detected · Ambient Sound: ${ambientMode}`
+                }
+                className={cn(
+                  "flex items-center gap-1.5 rounded-full px-2.5 py-1.5 font-mono text-[11px] uppercase transition-colors",
+                  headphonesConnected
+                    ? "border border-blue-400/40 bg-blue-500/20 text-blue-400"
+                    : ambientMode !== "off"
+                      ? "bg-primary/20 text-primary"
+                      : "text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                )}
+              >
+                <Headphones className="size-3.5" />
+                {ambientMode !== "off" && <span>{ambientMode}</span>}
+              </button>
+
+              {/* Mobile-Style Video Audio Controls (when video background is active) */}
+              {customBg?.kind === "video" && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTickSound(store.state.profile.playSound);
+                      setVideoAudioOpen((o) => !o);
+                    }}
+                    title="Background Video Audio Controls"
+                    className={cn(
+                      "rounded-full p-2 transition-colors hover:bg-white/10",
+                      !videoMuted
+                        ? "text-primary"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {videoMuted || videoVolume === 0 ? (
+                      <VolumeX className="size-4" />
+                    ) : (
+                      <Volume2 className="size-4" />
+                    )}
+                  </button>
+
+                  {videoAudioOpen && (
+                    <div className="animate-in fade-in-0 zoom-in-95 absolute right-0 top-11 z-40 flex w-48 flex-col gap-3 rounded-2xl border border-white/15 bg-zinc-950/95 p-4 text-white shadow-2xl backdrop-blur-2xl duration-150">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-white/60">
+                          Video Audio
+                        </span>
+                        <span className="font-mono text-xs font-semibold">
+                          {videoMuted ? "Muted" : `${videoVolume}%`}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={videoMuted ? 0 : videoVolume}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          setVideoVolume(v);
+                          setVideoMuted(v === 0);
+                        }}
+                        className="w-full accent-primary"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setVideoMuted((m) => !m)}
+                        className="rounded-xl bg-white/10 py-1.5 font-mono text-[11px] text-white transition-colors hover:bg-white/20"
+                      >
+                        {videoMuted ? "Unmute Video" : "Mute Video"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  playTickSound(store.state.profile.playSound);
+                  setShareOpen(true);
+                }}
+                aria-label="Share Streak"
+                title="Share Streak"
+                className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"
+              >
+                <Share2 className="size-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openTool("notes")}
+                aria-label="Quick Notes (N)"
+                title="Quick Notes (N)"
+                className={cn(
+                  "rounded-full p-2 transition-colors hover:bg-white/10",
+                  toolOpen && toolTab === "notes"
+                    ? "text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <StickyNote className="size-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openTool("todo")}
+                aria-label="To-Do List (T)"
+                title="To-Do List (T)"
+                className={cn(
+                  "rounded-full p-2 transition-colors hover:bg-white/10",
+                  toolOpen && toolTab === "todo"
+                    ? "text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <ListTodo className="size-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playTickSound(store.state.profile.playSound);
+                  setProfileOpen(true);
+                }}
+                aria-label="Profile & Settings"
+                title={store.state.profile.name}
+                className="rounded-full p-1.5 text-foreground/85 transition-colors hover:bg-white/10 hover:text-foreground"
+              >
+                <UserCircle2 className="size-6" />
+              </button>
+            </div>
+          </header>
+
+          {/* Dot Sidebar */}
+          <SideNav
+            activePage={activePage}
+            onSelectPage={(page) => {
+              playTickSound(store.state.profile.playSound);
+              setActivePage(page);
+            }}
+            labelMode={labelMode}
+            onToggleLabelMode={() => {
+              playTickSound(store.state.profile.playSound);
+              store.updateProfile({
+                sidebarLabelMode: labelMode === "always" ? "hover" : "always",
+              });
+            }}
+          />
+
+          {/* Main Single-Viewport Stage */}
+          <main
+            className={cn(
+              "relative z-10 flex-1 overflow-hidden pr-2 pb-4 transition-all duration-300",
+              labelMode === "always" ? "pl-32 sm:pl-36" : "pl-12"
+            )}
+          >
+            <div ref={pageWrapperRef} className="h-full w-full">
+              {activePage === "dashboard" && (
+                <DashboardView
+                  byDate={store.stats.byDate}
+                  todayKey={store.stats.todayKey}
+                  clockStyle={store.state.profile.clockStyle}
+                  playSound={store.state.profile.playSound}
+                  subjects={store.state.subjects}
+                  onCreateSubject={store.addSubject}
+                  onSaveQuickNote={store.saveQuickNoteToHistory}
+                  onLogDaySession={store.logStudySession}
+                  timer={timer}
+                />
+              )}
+
+              {activePage === "analytics" && (
+                <AnalyticsView
+                  stats={store.stats}
+                  targetHours={store.state.targetHours}
+                  playSound={store.state.profile.playSound}
+                  onChangeTargetHours={store.setTargetHours}
+                />
+              )}
+
+              {activePage === "focus" && (
+                <FocusView
+                  subjects={store.state.subjects}
+                  clockStyle={store.state.profile.clockStyle}
+                  playSound={store.state.profile.playSound}
+                  timer={timer}
+                />
+              )}
+
+              {activePage === "subjects" && (
+                <SubjectsView
+                  subjects={store.state.subjects}
+                  onAddSubject={store.addSubject}
+                  onAddTopic={store.addSubjectTopic}
+                  onUpdateWeeklyGoal={store.updateSubjectWeeklyGoal}
+                  onStudySubject={(id) => {
+                    timer.setSelectedSubjectId(id);
+                    setActivePage("focus");
+                  }}
+                  onDeleteSubject={store.deleteSubject}
+                />
+              )}
+
+              {activePage === "plan" && (
+                <ExamPlanView
+                  plans={store.state.examPlans}
+                  subjects={store.state.subjects}
+                  onCreatePlan={store.createExamPlan}
+                  onDeletePlan={store.deleteExamPlan}
+                  onCreateSubject={store.addSubject}
+                  onAddBlock={store.addExamPlanBlock}
+                  onUpdateBlock={store.updateExamPlanBlock}
+                  onDeleteBlock={store.deleteExamPlanBlock}
+                  onToggleBlock={store.toggleExamBlock}
+                />
+              )}
+
+              {activePage === "engram" && (
+                <EngramView
+                  categories={store.state.engramCategories}
+                  engrams={store.state.engrams}
+                  onAddCategory={store.addEngramCategory}
+                  onAddEngram={store.addEngramEntry}
+                  onAdvanceStage={store.advanceEngramStage}
+                />
+              )}
+            </div>
+          </main>
+
+          {/* Session Complete Confirmation Screen */}
+          <SessionCompleteOverlay
+            open={pendingSession !== null}
+            minutes={pendingSession?.minutes ?? 0}
+            breakMinutes={timer.breakMinutes}
+            initialSubjectId={pendingSession?.subjectId ?? null}
+            subjects={store.state.subjects}
+            playSound={store.state.profile.playSound}
+            onAddSubject={store.addSubject}
+            onConfirm={(subjectId, focusRating, startBreakAfter) => {
+              if (pendingSession) {
+                store.logStudySession(
+                  pendingSession.minutes,
+                  subjectId,
+                  pendingSession.mode,
+                  undefined,
+                  undefined,
+                  undefined,
+                  focusRating
+                );
+              }
+              setPendingSession(null);
+              if (startBreakAfter) {
+                timer.startBreak();
+              }
+            }}
+            onDiscard={() => setPendingSession(null)}
+          />
+
+          {/* Unified Draggable, Minimizable Quick Notes & To-Do Window */}
+          <FloatingWorkspaceTool
+            open={toolOpen}
+            activeTab={toolTab}
+            onChangeTab={setToolTab}
+            onClose={() => setToolOpen(false)}
+            quickNotes={store.state.quickNotes}
+            onChangeQuickNotes={store.setQuickNotes}
+            noteHistory={store.state.quickNoteHistory ?? []}
+            onSaveNoteToHistory={store.saveQuickNoteToHistory}
+            onDeleteNoteFromHistory={store.deleteQuickNoteFromHistory}
+            subjects={store.state.subjects}
+            todos={store.state.todos ?? []}
+            playSound={store.state.profile.playSound}
+            onAddTodo={store.addTodo}
+            onToggleTodo={store.toggleTodo}
+            onDeleteTodo={store.deleteTodo}
+          />
+
+          <ProfileDialog
+            open={profileOpen}
+            onOpenChange={setProfileOpen}
+            profile={store.state.profile}
+            targetHours={store.state.targetHours}
+            onChangeTargetHours={store.setTargetHours}
+            onUpdateProfile={store.updateProfile}
+            timePreference={preference}
+            onSetTimePreference={setPreference}
+            onResetData={store.resetAllData}
+            onExportBackup={store.exportBackupJson}
+            onImportBackup={store.importBackupJson}
+          />
+
+          <ShareStreakDialog
+            open={shareOpen}
+            onOpenChange={setShareOpen}
+            profile={store.state.profile}
+            streak={store.stats.streak}
+            todayMinutes={store.stats.todayMinutes}
+            completionPercent={store.stats.completionPercent}
+            subjects={store.state.subjects}
+            onOpenProfileData={() => setProfileOpen(true)}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default App;
