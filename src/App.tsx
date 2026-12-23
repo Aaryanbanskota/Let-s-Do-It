@@ -341,7 +341,7 @@ export function App() {
             className={
               mode === "night"
                 ? "pointer-events-none fixed inset-0 bg-black/65"
-                : "pointer-events-none fixed inset-0 bg-background/70"
+                : "pointer-events-none fixed inset-0 bg-black/10"
             }
           />
 
