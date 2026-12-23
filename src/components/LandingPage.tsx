@@ -14,6 +14,7 @@ import {
   Target,
 } from "lucide-react";
 
+import type { InfoPageKind } from "@/components/InfoPage";
 import type { DocSectionId } from "@/components/SectionDocPage";
 import { Navbar } from "@/components/Navbar";
 import {
@@ -64,6 +65,7 @@ interface LandingPageProps {
   onEnterWorkspace: () => void;
   onOpenDoc: (section: DocSectionId) => void;
   onOpenUpdates: () => void;
+  onOpenInfo: (kind: InfoPageKind) => void;
 }
 
 export function LandingPage({
@@ -75,6 +77,7 @@ export function LandingPage({
   onEnterWorkspace,
   onOpenDoc,
   onOpenUpdates,
+  onOpenInfo,
 }: LandingPageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
@@ -738,21 +741,21 @@ export function LandingPage({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setLegalDoc("how-to-use")}
+                  onClick={() => onOpenInfo("how-to-use")}
                   className="text-left text-muted-foreground hover:text-foreground"
                 >
                   How to Use
                 </button>
                 <button
                   type="button"
-                  onClick={() => setLegalDoc("privacy")}
+                  onClick={() => onOpenInfo("privacy")}
                   className="text-left text-muted-foreground hover:text-foreground"
                 >
                   Privacy Policy
                 </button>
                 <button
                   type="button"
-                  onClick={() => setLegalDoc("terms")}
+                  onClick={() => onOpenInfo("terms")}
                   className="text-left text-muted-foreground hover:text-foreground"
                 >
                   Terms of Service

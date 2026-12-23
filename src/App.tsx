@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { FullscreenGate } from "@/components/FullscreenGate";
+import { InfoPage, type InfoPageKind } from "@/components/InfoPage";
 import { LandingPage } from "@/components/LandingPage";
 import { NotFoundPage } from "@/components/NotFoundPage";
 import {
@@ -46,11 +47,18 @@ import {
 import { cn } from "@/lib/utils";
 import type { AppPage } from "@/types/app";
 
-type AppView = "landing" | "docs" | "updates" | "workspace" | "404";
+type AppView =
+  | "landing"
+  | "docs"
+  | "updates"
+  | "info"
+  | "workspace"
+  | "404";
 
 function parseRoute(pathname: string): {
   view: AppView;
   page?: AppPage;
+  infoKind?: InfoPageKind;
 } {
   const clean = pathname.toLowerCase().replace(/\/+$/, "") || "/";
   if (clean === "/") return { view: "landing" };
@@ -77,6 +85,15 @@ function parseRoute(pathname: string): {
   }
   if (clean === "/updatelogs" || clean === "/updates") {
     return { view: "updates" };
+  }
+  if (clean === "/how-to-use") {
+    return { view: "info", infoKind: "how-to-use" };
+  }
+  if (clean === "/privacy" || clean === "/privacy-policy") {
+    return { view: "info", infoKind: "privacy" };
+  }
+  if (clean === "/terms" || clean === "/terms-of-service") {
+    return { view: "info", infoKind: "terms" };
   }
   return { view: "404" };
 }
@@ -107,6 +124,9 @@ export function App() {
 
   const [view, setView] = useState<AppView>(initialRoute.view);
   const [docSection, setDocSection] = useState<DocSectionId>("problem");
+  const [infoKind, setInfoKind] = useState<InfoPageKind>(
+    initialRoute.infoKind ?? "how-to-use"
+  );
   const [activePage, setActivePage] = useState<AppPage>(
     initialRoute.page ?? "dashboard"
   );
@@ -114,9 +134,14 @@ export function App() {
     typeof window !== "undefined" ? window.location.pathname : "/"
   );
 
-  const navigateTo = (nextView: AppView, nextPage?: AppPage) => {
+  const navigateTo = (
+    nextView: AppView,
+    nextPage?: AppPage,
+    nextInfoKind?: InfoPageKind
+  ) => {
     setView(nextView);
     if (nextPage) setActivePage(nextPage);
+    if (nextInfoKind) setInfoKind(nextInfoKind);
     if (typeof window !== "undefined") {
       const targetPath =
         nextView === "landing"
@@ -125,13 +150,26 @@ export function App() {
             ? "/docs"
             : nextView === "updates"
               ? "/updatelogs"
-              : nextView === "workspace"
-                ? PAGE_TO_PATH[nextPage ?? activePage]
-                : window.location.pathname;
+              : nextView === "info"
+                ? `/${nextInfoKind ?? infoKind}`
+                : nextView === "workspace"
+                  ? PAGE_TO_PATH[nextPage ?? activePage]
+                  : window.location.pathname;
       if (window.location.pathname !== targetPath) {
         window.history.pushState(null, "", targetPath);
       }
     }
+  };
+
+  const navigateByPath = (path: string) => {
+    const parsed = parseRoute(path);
+    if (typeof window !== "undefined") {
+      window.history.pushState(null, "", path);
+    }
+    setView(parsed.view);
+    if (parsed.page) setActivePage(parsed.page);
+    if (parsed.infoKind) setInfoKind(parsed.infoKind);
+    setAttemptedPath(path);
   };
 
   useEffect(() => {
@@ -139,6 +177,7 @@ export function App() {
       const parsed = parseRoute(window.location.pathname);
       setView(parsed.view);
       if (parsed.page) setActivePage(parsed.page);
+      if (parsed.infoKind) setInfoKind(parsed.infoKind);
       setAttemptedPath(window.location.pathname);
     };
     window.addEventListener("popstate", onPopState);
@@ -384,6 +423,7 @@ export function App() {
             navigateTo("docs");
           }}
           onOpenUpdates={() => navigateTo("updates")}
+          onOpenInfo={(kind) => navigateTo("info", undefined, kind)}
         />
       ) : view === "docs" ? (
         <SectionDocPage
@@ -398,9 +438,18 @@ export function App() {
           onBackToLanding={() => navigateTo("landing")}
           onEnterWorkspace={() => navigateTo("workspace", "dashboard")}
         />
+      ) : view === "info" ? (
+        <InfoPage
+          kind={infoKind}
+          onNavigateInfo={(kind) => navigateTo("info", undefined, kind)}
+          onOpenUpdates={() => navigateTo("updates")}
+          onBackToLanding={() => navigateTo("landing")}
+          onEnterWorkspace={() => navigateTo("workspace", "dashboard")}
+        />
       ) : view === "404" ? (
         <NotFoundPage
           attemptedPath={attemptedPath}
+          onNavigatePath={navigateByPath}
           onBackToLanding={() => navigateTo("landing")}
           onEnterWorkspace={() => navigateTo("workspace", "dashboard")}
         />
