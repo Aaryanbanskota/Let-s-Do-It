@@ -1,32 +1,157 @@
-# React + TypeScript + Vite
+<div align="center">
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+<img src="public/lets-logo-black.png" alt="Let's Do It Logo" width="64" />
 
-Currently, two official plugins are available:
+# Let's Do It
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+### **Stop Planning. Start Doing.**
 
-## React Compiler
+A distraction-free, fullscreen-enforced study tracker and deep-work workspace built to turn intention into measurable daily execution.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 
-## Expanding the Oxlint configuration
+[Features](#-features) · [Routes & Shortcuts](#-routes--keyboard-shortcuts) · [Getting Started](#-getting-started) · [Documentation](#-documentation) · [Contributing](CONTRIBUTING.md)
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+</div>
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+---
+
+## Philosophy
+
+Most productivity apps reward you for organizing—folders, tags, color-coded templates—before you do a single minute of real work. **Let's Do It** strips away the escape hatches:
+
+- **Fullscreen Lock-In**: Optional strict fullscreen enforcement pauses active timers on exit and logs a proportional make-up debt penalty.
+- **Tab-Blur Guard**: Detects `window.blur` (such as switching windows) while a timer is running and pauses automatically.
+- **Local-First & Private**: Zero accounts required. Everything lives in your browser's `localStorage` with instant `.json` backup export and import across devices.
+
+---
+
+## ✨ Features
+
+| Area | Capabilities |
+| :--- | :--- |
+| **Interactive Calendar** | Monthly calendar view with daily logged minutes, click-to-log hours/minutes, study type selector, inline subject creation, and past-day protection. |
+| **Focus Mode** | Stopwatch, Countdown, and one-click Pomodoro presets (`25/5`, `50/10`, `90/20`) with automatic break transitions, live browser tab timer (`Focus [MM:SS]`), and post-session 1–5 focus quality rating. |
+| **Analytics** | Total hours, daily average, weekly growth, streak counter, Monthly Trends chart, and Annual Activity heatmap. |
+| **Shareable Focus Receipt** | Generate and download a high-resolution PNG Focus Receipt card summarizing your date, streak, subjects, and study time. |
+| **Subjects & Weekly Goals** | Create subjects with custom weekly hour targets and live progress bars. |
+| **Exam Plan** | Set exam deadlines, exclude days you cannot study, assign subjects with target hours, and track daily required pace. |
+| **Engram** | Category-based Day-1 / spaced-repetition study tracker for long-term retention. |
+| **Quick Notes & To-Do Notch** | Unified floating window that morphs into a draggable Dynamic Island-style notch (touch-supported on mobile), complete with subject-filtered note history. |
+| **Audio & Backgrounds** | Ambient focus soundscapes with automatic headphone detection, plus custom image, GIF, or video backgrounds with zoom/fit and video audio controls. |
+| **Mobile, Tablet & Landscape** | Fully responsive across desktop, mobile portrait, and mobile landscape with a bottom dock / compact rail and dedicated mobile views. |
+
+---
+
+## 🧭 Routes & Keyboard Shortcuts
+
+### Direct URL Routes
+
+| Route | Destination |
+| :--- | :--- |
+| `/` | Landing page (GSAP + Lenis scroll-triggered showcase) |
+| `/dashboard` | Calendar & Quick Focus split view (Calendar-only on mobile/tablet) |
+| `/focusmode` | Fullscreen Focus Mode timer |
+| `/analytics` | Overview, Monthly Trends & Annual Heatmap |
+| `/subjects` | Subject list & weekly goal progress |
+| `/examplan` | Exam planning & deadline pace tracker |
+| `/engram` | Engram spaced-repetition tracker |
+| `/docs` | Sticky-sidebar Documentation with live search |
+| `/how-to-use`, `/privacy`, `/terms`, `/updatelogs` | Dedicated guide, legal, and changelog pages |
+
+Unknown paths render a **404 Not Found** page with fuzzy-matched `"Did you mean?"` route suggestions.
+
+### Workspace Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Space` | Start / Pause the active Focus timer |
+| `N` | Toggle floating Quick Notes |
+| `T` | Toggle floating To-Do list |
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- **Node.js** `20+`
+- **npm** `10+`
+
+### Installation & Local Development
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/Aaryanbanskota/Let-s-Do-It.git
+cd Let-s-Do-It
+
+# 2. Install dependencies
+npm install
+
+# 3. Start the Vite development server
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### Available Scripts
+
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` | Start the local Vite dev server (`http://localhost:5173`) |
+| `npm run build` | Type-check (`tsc -b`) and build production bundle into `dist/` |
+| `npm run lint` | Run `oxlint` across the codebase |
+| `npm run preview` | Preview the production build locally |
+
+---
+
+## 📁 Project Structure
+
+```text
+├── .github/                 # CI workflow, issue templates, and PR template
+├── docs/                    # Architecture, feature guide, and deployment docs
+├── public/                  # Static assets, logos, backgrounds, sitemap.xml, robots.txt
+├── src/
+│   ├── components/
+│   │   ├── ui/              # Reusable shadcn/ui & Base UI primitives
+│   │   ├── workspace/       # Dashboard, Focus, Analytics, Subjects, Exam Plan, Engram, Profile
+│   │   ├── LandingPage.tsx  # Animated landing experience
+│   │   ├── Navbar.tsx       # Responsive top navigation bar
+│   │   ├── FullscreenGate.tsx
+│   │   ├── SectionDocPage.tsx
+│   │   ├── InfoPage.tsx
+│   │   ├── UpdateLogsPage.tsx
+│   │   └── NotFoundPage.tsx
+│   ├── data/                # Landing page copy & research references
+│   ├── hooks/               # useStudyStore, useFocusTimer, useFullscreenGuard, useTimeOfDay
+│   ├── lib/                 # Web Audio sound synthesis & utilities
+│   ├── types/               # TypeScript domain models
+│   └── App.tsx              # Root router, shortcuts, and workspace shell
+├── netlify.toml             # Netlify SPA build & redirect configuration
+└── package.json
+```
+
+---
+
+## 📚 Documentation
+
+- [Architecture & State Management](docs/ARCHITECTURE.md)
+- [Features & User Guide](docs/FEATURES.md)
+- [Deployment & SEO Guide](docs/DEPLOYMENT.md)
+- [Contributing Guidelines](CONTRIBUTING.md)
+
+---
+
+## 🤝 Contributing
+
+Contributions, bug reports, and feature ideas are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+
+Copyright (c) 2026 **Aaryan Banskota**
