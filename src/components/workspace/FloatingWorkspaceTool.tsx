@@ -78,7 +78,9 @@ export function FloatingWorkspaceTool({
     y: typeof window !== "undefined" ? Math.max(80, window.innerHeight - 430) : 200,
   }));
 
+  const containerRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef<{
+    pointerId: number;
     startX: number;
     startY: number;
     origX: number;
@@ -87,29 +89,30 @@ export function FloatingWorkspaceTool({
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
-      if (!draggingRef.current) return;
+      if (!draggingRef.current || e.pointerId !== draggingRef.current.pointerId) return;
       const dx = e.clientX - draggingRef.current.startX;
       const dy = e.clientY - draggingRef.current.startY;
-      const nextX = Math.min(
-        window.innerWidth - 220,
-        Math.max(12, draggingRef.current.origX + dx)
-      );
-      const nextY = Math.min(
-        window.innerHeight - 52,
-        Math.max(12, draggingRef.current.origY + dy)
-      );
+      const boxW = containerRef.current?.offsetWidth ?? 260;
+      const maxX = Math.max(12, window.innerWidth - boxW - 12);
+      const maxY = Math.max(12, window.innerHeight - 56);
+      const nextX = Math.min(maxX, Math.max(12, draggingRef.current.origX + dx));
+      const nextY = Math.min(maxY, Math.max(12, draggingRef.current.origY + dy));
       setPos({ x: nextX, y: nextY });
     };
 
-    const onUp = () => {
-      draggingRef.current = null;
+    const onUp = (e: PointerEvent) => {
+      if (draggingRef.current && e.pointerId === draggingRef.current.pointerId) {
+        draggingRef.current = null;
+      }
     };
 
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
   }, []);
 
@@ -145,9 +148,10 @@ export function FloatingWorkspaceTool({
 
   return (
     <div
+      ref={containerRef}
       style={{ left: pos.x, top: pos.y }}
       className={cn(
-        "fixed z-40 flex flex-col overflow-hidden border border-white/15 bg-zinc-950/95 text-white shadow-[0_20px_70px_rgba(0,0,0,0.65)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "fixed z-40 flex flex-col overflow-hidden border border-white/15 bg-zinc-950/95 text-white shadow-[0_20px_70px_rgba(0,0,0,0.65)] backdrop-blur-2xl transition-[width,border-radius] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
         minimized
           ? "w-[min(260px,calc(100vw-24px))] rounded-full"
           : "w-[min(390px,calc(100vw-24px))] rounded-3xl"
@@ -156,7 +160,10 @@ export function FloatingWorkspaceTool({
       {/* Unified Draggable Header / Notch Bar */}
       <div
         onPointerDown={(e) => {
+          if ((e.target as HTMLElement).closest("button")) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
           draggingRef.current = {
+            pointerId: e.pointerId,
             startX: e.clientX,
             startY: e.clientY,
             origX: pos.x,
@@ -164,7 +171,7 @@ export function FloatingWorkspaceTool({
           };
         }}
         className={cn(
-          "flex cursor-grab items-center justify-between select-none active:cursor-grabbing transition-all duration-300",
+          "flex touch-none cursor-grab items-center justify-between select-none active:cursor-grabbing transition-[padding,height] duration-300",
           minimized ? "h-11 px-4" : "border-b border-white/10 px-4 py-3"
         )}
       >
