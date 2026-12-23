@@ -33,14 +33,14 @@ export function Navbar({
       >
         <a
           href="#hero"
-          className="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-foreground"
+          className="flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight text-foreground sm:gap-2.5"
         >
           <img
             src="/lets-logo-black.png"
             alt="Let's Do It"
-            className="h-7 w-auto object-contain"
+            className="h-6 w-auto object-contain sm:h-7"
           />
-          <span>Let&apos;s Do It</span>
+          <span className="whitespace-nowrap">Let&apos;s Do It</span>
         </a>
 
         {/* Desktop Links */}

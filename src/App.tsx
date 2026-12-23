@@ -454,7 +454,7 @@ export function App() {
           onEnterWorkspace={() => navigateTo("workspace", "dashboard")}
         />
       ) : (
-        <div className="relative flex h-screen w-screen flex-col overflow-hidden">
+        <div className="relative flex h-dvh w-full flex-col overflow-hidden">
           {/* Adaptive Day/Night or Custom Image/GIF/Video Background */}
           <div className="pointer-events-none fixed inset-0 overflow-hidden bg-background">
             {customBg?.kind === "video" ? (
@@ -492,24 +492,24 @@ export function App() {
           />
 
           {/* Top Bar */}
-          <header className="relative z-20 flex items-center justify-between px-6 pt-4 pb-2">
+          <header className="relative z-20 flex items-center justify-between gap-2 px-3 pt-3 pb-2 sm:px-6 sm:pt-4">
             <button
               type="button"
               onClick={() => navigateTo("landing")}
-              className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-80"
+              className="flex shrink-0 items-center gap-2 text-left transition-opacity hover:opacity-80 sm:gap-2.5"
               title="Back to Landing Page"
             >
               <img
                 src="/lets-logo-black.png"
                 alt="Let's Do It"
-                className="h-6 w-auto object-contain"
+                className="h-5 w-auto object-contain sm:h-6"
               />
-              <span className="font-heading text-lg tracking-tight">
+              <span className="whitespace-nowrap font-heading text-sm tracking-tight sm:text-lg">
                 Let&apos;s Do It
               </span>
             </button>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-1 sm:gap-2.5">
               {timer.isRunning && (
                 <button
                   type="button"
@@ -519,7 +519,7 @@ export function App() {
                   }}
                   title="Timer running in background — click to open Focus Mode"
                   className={cn(
-                    "flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-xs font-semibold tabular-nums transition-colors",
+                    "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1 font-mono text-[10px] font-semibold tabular-nums transition-colors sm:gap-2 sm:rounded-full sm:px-3 sm:text-xs",
                     timer.isBreak
                       ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-400"
                       : "border-primary/40 bg-primary/15 text-primary"
@@ -541,16 +541,17 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setWindowBlurWarning(false)}
-                  className="flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 font-mono text-[11px] text-amber-300"
+                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-500/40 bg-amber-500/15 px-2 py-1 font-mono text-[10px] text-amber-300 sm:rounded-full sm:px-3 sm:text-[11px]"
                 >
                   <AlertTriangle className="size-3" />
-                  Window Focus Lost · Paused (Dismiss)
+                  <span className="hidden sm:inline">Window Focus Lost · Paused (Dismiss)</span>
+                  <span className="sm:hidden">Paused</span>
                 </button>
               )}
 
               {store.state.penalty.totalPenaltyDebtMinutes > 0 && (
-                <span className="flex items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/15 px-3 py-1 font-mono text-[11px] text-destructive">
-                  <AlertTriangle className="size-3" />
+                <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-destructive/40 bg-destructive/15 px-2 py-1 font-mono text-[10px] text-destructive sm:gap-1.5 sm:px-2.5 sm:text-[11px]">
+                  <AlertTriangle className="size-3 shrink-0" />
                   +{store.state.penalty.totalPenaltyDebtMinutes}m debt
                 </span>
               )}
@@ -565,7 +566,7 @@ export function App() {
                     : `No headphones detected · Ambient Sound: ${ambientMode}`
                 }
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full px-2.5 py-1.5 font-mono text-[11px] uppercase transition-colors",
+                  "flex shrink-0 items-center gap-1.5 rounded-full px-1.5 py-1.5 font-mono text-[11px] uppercase transition-colors sm:px-2.5",
                   headphonesConnected
                     ? "border border-blue-400/40 bg-blue-500/20 text-blue-400"
                     : ambientMode !== "off"
@@ -574,7 +575,7 @@ export function App() {
                 )}
               >
                 <Headphones className="size-3.5" />
-                {ambientMode !== "off" && <span>{ambientMode}</span>}
+                {ambientMode !== "off" && <span className="hidden sm:inline">{ambientMode}</span>}
               </button>
 
               {/* Mobile-Style Video Audio Controls (when video background is active) */}
@@ -643,7 +644,7 @@ export function App() {
                 }}
                 aria-label="Share Streak"
                 title="Share Streak"
-                className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"
+                className="shrink-0 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground sm:p-2"
               >
                 <Share2 className="size-4" />
               </button>
@@ -654,7 +655,7 @@ export function App() {
                 aria-label="Quick Notes (N)"
                 title="Quick Notes (N)"
                 className={cn(
-                  "rounded-full p-2 transition-colors hover:bg-white/10",
+                  "shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/10 sm:p-2",
                   toolOpen && toolTab === "notes"
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground"
@@ -669,7 +670,7 @@ export function App() {
                 aria-label="To-Do List (T)"
                 title="To-Do List (T)"
                 className={cn(
-                  "rounded-full p-2 transition-colors hover:bg-white/10",
+                  "shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/10 sm:p-2",
                   toolOpen && toolTab === "todo"
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground"

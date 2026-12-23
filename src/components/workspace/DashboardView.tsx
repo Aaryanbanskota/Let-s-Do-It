@@ -205,8 +205,8 @@ export function DashboardView({
         )}
       >
         <div className="flex w-full flex-col gap-3 rounded-2xl border border-border/60 bg-background/70 p-3.5 shadow-xl backdrop-blur-xl sm:p-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -219,7 +219,7 @@ export function DashboardView({
                 <PanelLeftClose className="size-4" />
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 sm:gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -231,7 +231,7 @@ export function DashboardView({
                 >
                   <ChevronLeft className="size-4" />
                 </button>
-                <span className="font-heading text-xl italic tracking-tight text-foreground">
+                <span className="whitespace-nowrap font-heading text-base italic tracking-tight text-foreground sm:text-xl">
                   {MONTHS[viewMonth]} {viewYear}
                 </span>
                 <button
@@ -247,7 +247,7 @@ export function DashboardView({
                 </button>
               </div>
             </div>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+            <span className="hidden whitespace-nowrap font-mono text-[10px] uppercase tracking-wider text-muted-foreground sm:inline">
               Click today/future to log
             </span>
           </div>
