@@ -164,15 +164,15 @@ export function App() {
     return () => window.removeEventListener("blur", onBlur);
   }, [isFullscreen, store.state.profile.pauseOnBlur, timer, view]);
 
-  // Sync browser tab title with live Focus / Break timer (shows target minutes & elapsed seconds)
+  // Sync browser tab title with live Focus / Break timer (e.g. "Focus 25 minutes · 24:59")
   useEffect(() => {
     if (timer.isRunning) {
       if (timer.isBreak) {
-        document.title = `Break · ${timer.formattedClock}`;
+        document.title = `Break ${timer.breakMinutes} minutes · ${timer.formattedClock}`;
       } else if (timer.timerMode === "pomodoro") {
-        document.title = `Focus · ${timer.pomodoroMinutes} minutes (${timer.formattedElapsed})`;
+        document.title = `Focus ${timer.pomodoroMinutes} minutes · ${timer.formattedClock}`;
       } else if (timer.timerMode === "countdown") {
-        document.title = `Focus · ${timer.countdownMinutes} minutes (${timer.formattedElapsed})`;
+        document.title = `Focus ${timer.countdownMinutes} minutes · ${timer.formattedClock}`;
       } else {
         document.title = `Focus · ${timer.formattedClock}`;
       }
@@ -183,9 +183,9 @@ export function App() {
       document.title = "Let's Do It — Stop Planning. Start Doing.";
     };
   }, [
+    timer.breakMinutes,
     timer.countdownMinutes,
     timer.formattedClock,
-    timer.formattedElapsed,
     timer.isBreak,
     timer.isRunning,
     timer.pomodoroMinutes,
@@ -403,14 +403,14 @@ export function App() {
                   />
                   <span>
                     {timer.isBreak
-                      ? `Break · ${timer.formattedClock}`
+                      ? `Break ${timer.breakMinutes} minutes · ${timer.formattedClock}`
                       : timer.timerMode === "stopwatch"
                         ? `Focus · ${timer.formattedClock}`
-                        : `Focus · ${
+                        : `Focus ${
                             timer.timerMode === "pomodoro"
                               ? timer.pomodoroMinutes
                               : timer.countdownMinutes
-                          }m (${timer.formattedElapsed})`}
+                          } minutes · ${timer.formattedClock}`}
                   </span>
                 </button>
               )}
