@@ -164,33 +164,17 @@ export function App() {
     return () => window.removeEventListener("blur", onBlur);
   }, [isFullscreen, store.state.profile.pauseOnBlur, timer, view]);
 
-  // Sync browser tab title with live Focus / Break timer (e.g. "Focus 25 minutes · 24:59")
+  // Sync browser tab title with compact live timer (e.g. "Focus [24:59]") so it never truncates
   useEffect(() => {
     if (timer.isRunning) {
-      if (timer.isBreak) {
-        document.title = `Break ${timer.breakMinutes} minutes · ${timer.formattedClock}`;
-      } else if (timer.timerMode === "pomodoro") {
-        document.title = `Focus ${timer.pomodoroMinutes} minutes · ${timer.formattedClock}`;
-      } else if (timer.timerMode === "countdown") {
-        document.title = `Focus ${timer.countdownMinutes} minutes · ${timer.formattedClock}`;
-      } else {
-        document.title = `Focus · ${timer.formattedClock}`;
-      }
+      document.title = `${timer.isBreak ? "Break" : "Focus"} [${timer.formattedClock}]`;
     } else {
       document.title = "Let's Do It — Stop Planning. Start Doing.";
     }
     return () => {
       document.title = "Let's Do It — Stop Planning. Start Doing.";
     };
-  }, [
-    timer.breakMinutes,
-    timer.countdownMinutes,
-    timer.formattedClock,
-    timer.isBreak,
-    timer.isRunning,
-    timer.pomodoroMinutes,
-    timer.timerMode,
-  ]);
+  }, [timer.formattedClock, timer.isBreak, timer.isRunning]);
 
   // Sync video volume & mute state
   useEffect(() => {
@@ -402,15 +386,7 @@ export function App() {
                     )}
                   />
                   <span>
-                    {timer.isBreak
-                      ? `Break ${timer.breakMinutes} minutes · ${timer.formattedClock}`
-                      : timer.timerMode === "stopwatch"
-                        ? `Focus · ${timer.formattedClock}`
-                        : `Focus ${
-                            timer.timerMode === "pomodoro"
-                              ? timer.pomodoroMinutes
-                              : timer.countdownMinutes
-                          } minutes · ${timer.formattedClock}`}
+                    {timer.isBreak ? "Break" : "Focus"} [{timer.formattedClock}]
                   </span>
                 </button>
               )}
