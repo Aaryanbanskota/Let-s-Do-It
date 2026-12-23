@@ -87,7 +87,7 @@ export function EngramView({
     categories.find((c) => c.id === catId)?.name ?? "No Category";
 
   return (
-    <div className="flex h-full w-full flex-col gap-5 px-8 py-4">
+    <div className="flex h-full w-full flex-col gap-5 overflow-y-auto px-3 py-4 sm:px-8">
       {/* Top Bar matching Reference */}
       <div className="grid grid-cols-1 items-center gap-4 rounded-xl border border-border/60 bg-background/60 px-4 py-2.5 backdrop-blur-md md:grid-cols-[1fr_auto]">
         <div className="flex flex-wrap items-center gap-2">

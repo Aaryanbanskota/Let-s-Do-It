@@ -116,8 +116,8 @@ export function AnalyticsView({
     hoveredDayIdx !== null ? coords[hoveredDayIdx] ?? null : null;
 
   return (
-    <div className="relative h-full w-full">
-      <div className="grid h-full w-full grid-cols-1 gap-8 px-8 py-4 lg:grid-cols-2">
+    <div className="relative h-full w-full overflow-y-auto">
+      <div className="grid min-h-full w-full grid-cols-1 gap-6 px-3 py-4 sm:px-8 lg:grid-cols-2 lg:gap-8">
         {/* Top-Left: Clickable Overview */}
         <div className="flex flex-col justify-between gap-6">
           <button
@@ -309,7 +309,7 @@ export function AnalyticsView({
                 {year}
               </span>
             </div>
-            <div className="grid w-full grid-cols-26 gap-1">
+            <div className="grid w-full grid-cols-13 gap-1 sm:grid-cols-26">
               {Array.from({ length: 130 }, (_, i) => {
                 const dt = new Date();
                 dt.setDate(dt.getDate() - (129 - i));
@@ -549,7 +549,7 @@ export function AnalyticsView({
             )}
 
             {focusedPanel === "activity" && (
-              <div className="grid grid-cols-26 gap-1.5">
+              <div className="grid grid-cols-13 gap-1.5 sm:grid-cols-26">
                 {Array.from({ length: 130 }, (_, i) => {
                   const dt = new Date();
                   dt.setDate(dt.getDate() - (129 - i));

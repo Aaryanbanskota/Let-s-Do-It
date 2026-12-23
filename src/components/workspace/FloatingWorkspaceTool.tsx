@@ -149,8 +149,8 @@ export function FloatingWorkspaceTool({
       className={cn(
         "fixed z-40 flex flex-col overflow-hidden border border-white/15 bg-zinc-950/95 text-white shadow-[0_20px_70px_rgba(0,0,0,0.65)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
         minimized
-          ? "w-[260px] rounded-full"
-          : "w-[390px] rounded-3xl"
+          ? "w-[min(260px,calc(100vw-24px))] rounded-full"
+          : "w-[min(390px,calc(100vw-24px))] rounded-3xl"
       )}
     >
       {/* Unified Draggable Header / Notch Bar */}

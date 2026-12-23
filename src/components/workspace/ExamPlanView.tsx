@@ -192,7 +192,7 @@ export function ExamPlanView({
   };
 
   return (
-    <div className="flex h-full w-full flex-col gap-5 px-8 py-4">
+    <div className="flex h-full w-full flex-col gap-5 overflow-y-auto px-3 py-4 sm:px-8">
       {/* Top Plan Selector Pills */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">
@@ -249,7 +249,7 @@ export function ExamPlanView({
           </Button>
         </div>
       ) : (
-        <div className="grid flex-1 gap-5 lg:grid-cols-[1fr_1.3fr_1fr]">
+        <div className="grid flex-1 gap-5 md:grid-cols-2 lg:grid-cols-[1fr_1.3fr_1fr]">
           {/* Left: Concentric Days Left Ring */}
           <div className="flex flex-col justify-between rounded-2xl border border-border/60 bg-background/55 p-6 backdrop-blur-md">
             <div className="relative mx-auto flex size-44 items-center justify-center">

@@ -69,7 +69,7 @@ export function FocusView({
     "General Focus";
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-12 px-6">
+    <div className="flex min-h-full w-full flex-col items-center justify-center gap-8 px-4 py-4 sm:gap-12 sm:px-6 lg:h-full [@media(max-height:500px)]:gap-4">
       {/* Top Minimal Mode Pills (Matching Reference) */}
       <div className="flex flex-col items-center gap-3">
         <div className="flex items-center gap-2">
@@ -131,7 +131,7 @@ export function FocusView({
       <div className="flex flex-col items-center gap-3">
         <div
           className={cn(
-            "text-7xl font-bold tracking-tight text-white tabular-nums sm:text-[5.5rem]",
+            "text-6xl font-bold tracking-tight text-white tabular-nums sm:text-7xl lg:text-[5.5rem] [@media(max-height:500px)]:text-5xl",
             clockFontClass,
             timer.isBreak && "text-emerald-400"
           )}

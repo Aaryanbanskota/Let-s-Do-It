@@ -194,8 +194,8 @@ export function DashboardView({
         : "font-sans";
 
   return (
-    <div className="flex h-full w-full items-center justify-center gap-8 px-6 sm:px-10">
-      {/* Left: Smoothly Collapsible Half-Screen Calendar */}
+    <div className="flex min-h-full w-full items-center justify-center gap-6 px-2 py-2 sm:px-6 lg:h-full lg:gap-8 lg:px-10">
+      {/* Left: Smoothly Collapsible Calendar (Only Calendar shown on mobile/tablet) */}
       <div
         className={cn(
           "overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
@@ -204,7 +204,7 @@ export function DashboardView({
             : "w-0 max-w-0 flex-none opacity-0 scale-95 pointer-events-none"
         )}
       >
-        <div className="flex w-full min-w-[320px] flex-col gap-3 rounded-2xl border border-border/60 bg-background/70 p-6 shadow-xl backdrop-blur-xl">
+        <div className="flex w-full flex-col gap-3 rounded-2xl border border-border/60 bg-background/70 p-3.5 shadow-xl backdrop-blur-xl sm:p-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <button
@@ -320,8 +320,8 @@ export function DashboardView({
         </div>
       </div>
 
-      {/* Right: Minimal Focus Timer (glides smoothly to center when calendar collapses) */}
-      <div className="relative flex flex-1 flex-col items-center justify-center gap-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
+      {/* Right: Minimal Focus Timer (desktop lg+ only; mobile/tablet shows Calendar only) */}
+      <div className="relative hidden flex-1 flex-col items-center justify-center gap-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] lg:flex">
         <button
           type="button"
           onClick={() => {

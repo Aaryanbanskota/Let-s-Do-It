@@ -709,11 +709,11 @@ export function App() {
             }}
           />
 
-          {/* Main Single-Viewport Stage */}
+          {/* Main Responsive Stage (scrollable on mobile/tablet, locked cleanly on desktop) */}
           <main
             className={cn(
-              "relative z-10 flex-1 overflow-hidden pr-2 pb-4 transition-all duration-300",
-              labelMode === "always" ? "pl-32 sm:pl-36" : "pl-12"
+              "relative z-10 flex-1 overflow-y-auto px-3 pb-20 transition-all duration-300 lg:overflow-hidden lg:pr-4 lg:pb-4 [@media(max-height:500px)_and_(max-width:1023px)]:pl-14 [@media(max-height:500px)_and_(max-width:1023px)]:pb-4",
+              labelMode === "always" ? "lg:pl-36" : "lg:pl-14"
             )}
           >
             <div ref={pageWrapperRef} className="h-full w-full">

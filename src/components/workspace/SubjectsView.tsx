@@ -67,7 +67,7 @@ export function SubjectsView({
   };
 
   return (
-    <div className="flex h-full w-full flex-col gap-5 px-8 py-4">
+    <div className="flex h-full w-full flex-col gap-5 overflow-y-auto px-3 py-4 sm:px-8">
       {addingSubject && (
         <form
           onSubmit={handleSaveSubject}
@@ -133,7 +133,7 @@ export function SubjectsView({
           <span>Add Subject</span>
         </Button>
 
-        <div className="relative w-64">
+        <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
@@ -159,7 +159,7 @@ export function SubjectsView({
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-4 [@media(orientation:landscape)_and_(max-width:1023px)]:grid-cols-2">
           {filtered.map((sub) => {
             const isExpanded = expandedId === sub.id;
             const goalMins = sub.weeklyGoalMinutes || 0;
