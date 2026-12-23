@@ -164,6 +164,18 @@ export function App() {
     return () => window.removeEventListener("blur", onBlur);
   }, [isFullscreen, store.state.profile.pauseOnBlur, timer, view]);
 
+  // Sync browser tab title with live Focus / Break timer
+  useEffect(() => {
+    if (timer.isRunning) {
+      document.title = `${timer.formattedClock} · ${timer.isBreak ? "Break" : "Focus"} — Let's Do It`;
+    } else {
+      document.title = "Let's Do It — Stop Planning. Start Doing.";
+    }
+    return () => {
+      document.title = "Let's Do It — Stop Planning. Start Doing.";
+    };
+  }, [timer.formattedClock, timer.isBreak, timer.isRunning]);
+
   // Sync video volume & mute state
   useEffect(() => {
     if (!bgVideoRef.current) return;
@@ -352,6 +364,33 @@ export function App() {
             </button>
 
             <div className="flex items-center gap-2.5">
+              {timer.isRunning && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playTickSound(store.state.profile.playSound);
+                    setActivePage("focus");
+                  }}
+                  title="Timer running in background — click to open Focus Mode"
+                  className={cn(
+                    "flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-xs font-semibold tabular-nums transition-colors",
+                    timer.isBreak
+                      ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-400"
+                      : "border-primary/40 bg-primary/15 text-primary"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "size-2 animate-pulse rounded-full",
+                      timer.isBreak ? "bg-emerald-400" : "bg-primary"
+                    )}
+                  />
+                  <span>
+                    {timer.isBreak ? "Break" : "Focus"} · {timer.formattedClock}
+                  </span>
+                </button>
+              )}
+
               {windowBlurWarning && (
                 <button
                   type="button"
