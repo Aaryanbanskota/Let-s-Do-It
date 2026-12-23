@@ -29,6 +29,7 @@ export function useFocusTimer({
   const [secondsValue, setSecondsValue] = useState<number>(25 * 60);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isBreak, setIsBreak] = useState<boolean>(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
   const elapsedSecondsRef = useRef<number>(0);
 
@@ -37,6 +38,7 @@ export function useFocusTimer({
       setIsRunning(false);
       setIsBreak(false);
       elapsedSecondsRef.current = 0;
+      setElapsedSeconds(0);
       setTimerMode(nextMode);
       if (nextMode === "pomodoro") setSecondsValue(pomodoroMinutes * 60);
       else if (nextMode === "countdown") setSecondsValue(countdownMinutes * 60);
@@ -50,6 +52,7 @@ export function useFocusTimer({
       setIsRunning(false);
       setIsBreak(false);
       elapsedSecondsRef.current = 0;
+      setElapsedSeconds(0);
       setTimerMode("pomodoro");
       setPomodoroMinutes(focusMins);
       setBreakMinutes(brkMins);
@@ -86,6 +89,7 @@ export function useFocusTimer({
     setTimerMode("pomodoro");
     setIsBreak(true);
     elapsedSecondsRef.current = 0;
+    setElapsedSeconds(0);
     setSecondsValue(breakMinutes * 60);
     playStartSound(playSound);
     setIsRunning(true);
@@ -95,6 +99,7 @@ export function useFocusTimer({
     setIsRunning(false);
     setIsBreak(false);
     elapsedSecondsRef.current = 0;
+    setElapsedSeconds(0);
     setSecondsValue(pomodoroMinutes * 60);
     playTickSound(playSound);
   }, [playSound, pomodoroMinutes]);
@@ -104,6 +109,7 @@ export function useFocusTimer({
     if (isBreak) {
       setIsBreak(false);
       elapsedSecondsRef.current = 0;
+      setElapsedSeconds(0);
       setSecondsValue(pomodoroMinutes * 60);
       playFinishSound(playSound);
       return;
@@ -113,6 +119,7 @@ export function useFocusTimer({
     const loggedMinutes =
       elapsedSecs > 0 ? Math.max(1, Math.round(elapsedSecs / 60)) : 0;
     elapsedSecondsRef.current = 0;
+    setElapsedSeconds(0);
 
     if (timerMode === "pomodoro") setSecondsValue(pomodoroMinutes * 60);
     else if (timerMode === "countdown") setSecondsValue(countdownMinutes * 60);
@@ -138,6 +145,7 @@ export function useFocusTimer({
     if (!isRunning) return;
     const id = window.setInterval(() => {
       elapsedSecondsRef.current += 1;
+      setElapsedSeconds(elapsedSecondsRef.current);
       setSecondsValue((prev) => {
         if (timerMode === "stopwatch" && !isBreak) {
           return prev + 1;
@@ -167,15 +175,18 @@ export function useFocusTimer({
     setIsRunning(false);
   }, [playSound]);
 
-  const formattedClock = (() => {
-    const hrs = Math.floor(secondsValue / 3600);
-    const mins = Math.floor((secondsValue % 3600) / 60);
-    const secs = secondsValue % 60;
+  const formatClock = (total: number) => {
+    const hrs = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
     if (hrs > 0) {
       return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
     }
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-  })();
+  };
+
+  const formattedClock = formatClock(secondsValue);
+  const formattedElapsed = formatClock(elapsedSeconds);
 
   return {
     timerMode,
@@ -183,7 +194,9 @@ export function useFocusTimer({
     breakMinutes,
     countdownMinutes,
     secondsValue,
+    elapsedSeconds,
     formattedClock,
+    formattedElapsed,
     isRunning,
     isBreak,
     selectedSubjectId,

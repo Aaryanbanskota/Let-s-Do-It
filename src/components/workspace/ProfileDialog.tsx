@@ -87,8 +87,6 @@ export function ProfileDialog({
   targetHours,
   onChangeTargetHours,
   onUpdateProfile,
-  timePreference,
-  onSetTimePreference,
   onResetData,
   onExportBackup,
   onImportBackup,
@@ -396,33 +394,10 @@ export function ProfileDialog({
               </div>
             )}
 
-            {/* 3. THEMES & BACKGROUND */}
+            {/* 3. THEMES & BACKGROUND (Locked to Night Mode; Clock, Sidebar & Backgrounds editable) */}
             {section === "appearance" && (
               <div className="flex flex-col gap-5">
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div className="flex flex-col gap-2">
-                    <Label>Theme Mode</Label>
-                    <Select
-                      value={timePreference}
-                      onValueChange={(val) =>
-                        val && onSetTimePreference(val as TimePreference)
-                      }
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="auto">
-                            Auto (06:00 / 18:00)
-                          </SelectItem>
-                          <SelectItem value="day">Daylight</SelectItem>
-                          <SelectItem value="night">Nocturnal</SelectItem>
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-2">
                     <Label>Clock Style</Label>
                     <Select

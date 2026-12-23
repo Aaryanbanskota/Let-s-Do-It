@@ -1,5 +1,3 @@
-import { Moon, Sun } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
 import type { TimeMode, TimePreference } from "@/hooks/useTimeOfDay";
 
@@ -19,9 +17,6 @@ const NAV_LINKS = [
 ];
 
 export function Navbar({
-  mode,
-  preference,
-  onCyclePreference,
   onStartDoing,
   onOpenDocs,
 }: NavbarProps) {
@@ -36,7 +31,7 @@ export function Navbar({
           className="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-foreground"
         >
           <img
-            src={mode === "day" ? "/lets-logo-white.png" : "/lets-logo-black.png"}
+            src="/lets-logo-black.png"
             alt="Let's Do It"
             className="h-7 w-auto object-contain"
           />
@@ -63,30 +58,6 @@ export function Navbar({
         </div>
 
         <div className="flex items-center gap-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onCyclePreference}
-            title="Toggle Day / Night preview"
-            className="gap-1.5 font-mono text-xs"
-          >
-            {mode === "day" ? (
-              <Sun className="size-3.5" />
-            ) : (
-              <Moon className="size-3.5" />
-            )}
-            <span className="hidden sm:inline">
-              {preference === "auto"
-                ? mode === "day"
-                  ? "Day"
-                  : "Night"
-                : mode === "day"
-                  ? "Day"
-                  : "Night"}
-            </span>
-          </Button>
-
           <Button
             type="button"
             size="sm"

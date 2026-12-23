@@ -47,7 +47,7 @@ const PRESETS = [
 ];
 
 /**
- * Large, spacious Focus Mode canvas with commanding clock typography and generous spacing.
+ * Serene, ultra-clean Focus Mode layout matching the reference screenshot.
  */
 export function FocusView({
   subjects,
@@ -70,9 +70,9 @@ export function FocusView({
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-12 px-6">
-      {/* Mode Switcher + Deep-Work Presets */}
-      <div className="flex flex-col items-center gap-4">
-        <div className="flex items-center gap-4">
+      {/* Top Minimal Mode Pills (Matching Reference) */}
+      <div className="flex flex-col items-center gap-3">
+        <div className="flex items-center gap-2">
           {(["pomodoro", "countdown", "stopwatch"] as TimerMode[]).map((m) => (
             <button
               key={m}
@@ -82,24 +82,24 @@ export function FocusView({
                 timer.switchMode(m);
               }}
               className={cn(
-                "flex items-center gap-2.5 rounded-xl px-5 py-2.5 font-mono text-sm capitalize transition-colors",
+                "flex items-center gap-2 rounded-lg px-4 py-2 text-xs capitalize transition-all duration-200",
                 timer.timerMode === m
-                  ? "border border-border/60 bg-background/45 text-foreground shadow-sm backdrop-blur-md"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "border border-white/10 bg-white/10 font-medium text-white backdrop-blur-md"
+                  : "text-white/50 hover:text-white/85"
               )}
             >
               {m === "stopwatch" ? (
-                <Timer className="size-4" />
+                <Timer className="size-3.5" />
               ) : (
-                <Clock className="size-4" />
+                <Clock className="size-3.5" />
               )}
               {m}
             </button>
           ))}
         </div>
 
-        {timer.timerMode === "pomodoro" && !timer.isBreak && (
-          <div className="flex items-center gap-2.5">
+        {timer.timerMode === "pomodoro" && !timer.isBreak && !timer.isRunning && (
+          <div className="flex items-center gap-2">
             {PRESETS.map((p) => {
               const active =
                 timer.pomodoroMinutes === p.focus &&
@@ -113,10 +113,10 @@ export function FocusView({
                     timer.applyDeepWorkPreset(p.focus, p.brk);
                   }}
                   className={cn(
-                    "rounded-full border px-4 py-1.5 font-mono text-xs transition-colors",
+                    "rounded-full px-3 py-1 font-mono text-[11px] transition-colors",
                     active
-                      ? "border-primary bg-primary/20 text-primary"
-                      : "border-border/50 bg-background/35 text-muted-foreground hover:text-foreground"
+                      ? "bg-white/15 text-white"
+                      : "text-white/40 hover:text-white/80"
                   )}
                 >
                   {p.label}
@@ -127,21 +127,21 @@ export function FocusView({
         )}
       </div>
 
-      {/* Large Centered Clock */}
-      <div className="flex flex-col items-center gap-5">
+      {/* Centered Hero Clock + FOCUS MODE Label */}
+      <div className="flex flex-col items-center gap-3">
         <div
           className={cn(
-            "text-8xl font-semibold leading-none tracking-tight tabular-nums sm:text-9xl lg:text-[9.5rem]",
+            "text-7xl font-bold tracking-tight text-white tabular-nums sm:text-[5.5rem]",
             clockFontClass,
             timer.isBreak && "text-emerald-400"
           )}
         >
           {timer.formattedClock}
         </div>
-        <span className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.35em] text-muted-foreground sm:text-sm">
+        <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.35em] text-white/55">
           {timer.isBreak ? (
             <>
-              <Coffee className="size-4 text-emerald-400" />
+              <Coffee className="size-3.5 text-emerald-400" />
               Break Mode
             </>
           ) : (
@@ -150,26 +150,26 @@ export function FocusView({
         </span>
       </div>
 
-      {/* Spacious Controls */}
-      <div className="flex flex-col items-center gap-7">
-        <div className="flex items-center gap-8">
+      {/* Minimal Pause / Play & Finish Icons + Subtle Duration / Subject Controls */}
+      <div className="flex flex-col items-center gap-6">
+        <div className="flex items-center gap-7">
           {!timer.isRunning ? (
             <button
               type="button"
               onClick={timer.start}
               aria-label="Start focus"
-              className="rounded-2xl p-4 text-foreground/90 transition-colors hover:bg-white/15 hover:text-foreground"
+              className="rounded-xl p-2.5 text-white/80 transition-all hover:scale-110 hover:text-white"
             >
-              <Play className="size-8" />
+              <Play className="size-6" />
             </button>
           ) : (
             <button
               type="button"
               onClick={timer.pause}
               aria-label="Pause focus"
-              className="rounded-2xl p-4 text-foreground/90 transition-colors hover:bg-white/15 hover:text-foreground"
+              className="rounded-xl p-2.5 text-white/80 transition-all hover:scale-110 hover:text-white"
             >
-              <Pause className="size-8" />
+              <Pause className="size-6" />
             </button>
           )}
           <button
@@ -177,88 +177,90 @@ export function FocusView({
             onClick={timer.isBreak ? timer.skipBreak : timer.finish}
             aria-label={timer.isBreak ? "Skip break" : "Finish focus"}
             title={timer.isBreak ? "Skip Break" : "Finish Session"}
-            className="rounded-2xl p-4 text-foreground/90 transition-colors hover:bg-white/15 hover:text-foreground"
+            className="rounded-xl p-2.5 text-white/80 transition-all hover:scale-110 hover:text-white"
           >
-            <Square className="size-8" />
+            <Square className="size-5" />
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          {timer.timerMode !== "stopwatch" && !timer.isRunning && !timer.isBreak && (
-            <NumericStepper
-              value={
-                timer.timerMode === "pomodoro"
-                  ? timer.pomodoroMinutes
-                  : timer.countdownMinutes
-              }
-              min={1}
-              max={180}
-              step={5}
-              suffix="m"
-              onChange={(val) => {
-                playTickSound(playSound);
-                timer.updateCustomMinutes(val);
-              }}
-              className="h-11 bg-background/50 backdrop-blur-md"
-              inputClassName="text-sm"
-            />
-          )}
-
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                playTickSound(playSound);
-                setSubjectMenuOpen((o) => !o);
-              }}
-              className="flex h-11 min-w-56 items-center justify-between gap-3 rounded-xl border border-border/60 bg-background/50 px-4 text-sm backdrop-blur-md transition-colors hover:bg-background/70"
-            >
-              <span>{activeSubjectLabel}</span>
-              <ChevronDown
-                className={cn(
-                  "size-4 text-muted-foreground transition-transform duration-200",
-                  subjectMenuOpen && "rotate-180"
-                )}
+        {!timer.isRunning && (
+          <div className="flex flex-wrap items-center justify-center gap-3 opacity-80 transition-opacity hover:opacity-100">
+            {timer.timerMode !== "stopwatch" && !timer.isBreak && (
+              <NumericStepper
+                value={
+                  timer.timerMode === "pomodoro"
+                    ? timer.pomodoroMinutes
+                    : timer.countdownMinutes
+                }
+                min={1}
+                max={180}
+                step={5}
+                suffix="m"
+                onChange={(val) => {
+                  playTickSound(playSound);
+                  timer.updateCustomMinutes(val);
+                }}
+                className="h-8 border-white/10 bg-white/5 backdrop-blur-sm"
+                inputClassName="text-xs text-white"
               />
-            </button>
+            )}
 
-            {subjectMenuOpen && (
-              <div className="animate-in fade-in-0 zoom-in-95 absolute bottom-13 left-0 z-30 w-64 rounded-xl border border-border/70 bg-card/95 p-1.5 shadow-xl backdrop-blur-xl duration-150">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playTickSound(playSound);
-                    timer.setSelectedSubjectId(null);
-                    setSubjectMenuOpen(false);
-                  }}
-                  className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted"
-                >
-                  <span>General Focus</span>
-                  {timer.selectedSubjectId === null && (
-                    <Check className="size-4 text-primary" />
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  playTickSound(playSound);
+                  setSubjectMenuOpen((o) => !o);
+                }}
+                className="flex h-8 min-w-44 items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-3 text-xs text-white/85 backdrop-blur-sm transition-colors hover:bg-white/10"
+              >
+                <span>{activeSubjectLabel}</span>
+                <ChevronDown
+                  className={cn(
+                    "size-3.5 text-white/50 transition-transform duration-200",
+                    subjectMenuOpen && "rotate-180"
                   )}
-                </button>
-                {subjects.map((s) => (
+                />
+              </button>
+
+              {subjectMenuOpen && (
+                <div className="animate-in fade-in-0 zoom-in-95 absolute bottom-10 left-0 z-30 w-52 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-xl backdrop-blur-xl duration-150">
                   <button
-                    key={s.id}
                     type="button"
                     onClick={() => {
                       playTickSound(playSound);
-                      timer.setSelectedSubjectId(s.id);
+                      timer.setSelectedSubjectId(null);
                       setSubjectMenuOpen(false);
                     }}
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted"
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-white transition-colors hover:bg-white/10"
                   >
-                    <span>{s.name}</span>
-                    {timer.selectedSubjectId === s.id && (
-                      <Check className="size-4 text-primary" />
+                    <span>General Focus</span>
+                    {timer.selectedSubjectId === null && (
+                      <Check className="size-3.5 text-primary" />
                     )}
                   </button>
-                ))}
-              </div>
-            )}
+                  {subjects.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => {
+                        playTickSound(playSound);
+                        timer.setSelectedSubjectId(s.id);
+                        setSubjectMenuOpen(false);
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-white transition-colors hover:bg-white/10"
+                    >
+                      <span>{s.name}</span>
+                      {timer.selectedSubjectId === s.id && (
+                        <Check className="size-3.5 text-primary" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -164,17 +164,33 @@ export function App() {
     return () => window.removeEventListener("blur", onBlur);
   }, [isFullscreen, store.state.profile.pauseOnBlur, timer, view]);
 
-  // Sync browser tab title with live Focus / Break timer
+  // Sync browser tab title with live Focus / Break timer (shows target minutes & elapsed seconds)
   useEffect(() => {
     if (timer.isRunning) {
-      document.title = `${timer.formattedClock} · ${timer.isBreak ? "Break" : "Focus"} — Let's Do It`;
+      if (timer.isBreak) {
+        document.title = `Break · ${timer.formattedClock}`;
+      } else if (timer.timerMode === "pomodoro") {
+        document.title = `Focus · ${timer.pomodoroMinutes} minutes (${timer.formattedElapsed})`;
+      } else if (timer.timerMode === "countdown") {
+        document.title = `Focus · ${timer.countdownMinutes} minutes (${timer.formattedElapsed})`;
+      } else {
+        document.title = `Focus · ${timer.formattedClock}`;
+      }
     } else {
       document.title = "Let's Do It — Stop Planning. Start Doing.";
     }
     return () => {
       document.title = "Let's Do It — Stop Planning. Start Doing.";
     };
-  }, [timer.formattedClock, timer.isBreak, timer.isRunning]);
+  }, [
+    timer.countdownMinutes,
+    timer.formattedClock,
+    timer.formattedElapsed,
+    timer.isBreak,
+    timer.isRunning,
+    timer.pomodoroMinutes,
+    timer.timerMode,
+  ]);
 
   // Sync video volume & mute state
   useEffect(() => {
@@ -341,7 +357,7 @@ export function App() {
             className={
               mode === "night"
                 ? "pointer-events-none fixed inset-0 bg-black/65"
-                : "pointer-events-none fixed inset-0 bg-black/10"
+                : "pointer-events-none fixed inset-0 bg-background/70"
             }
           />
 
@@ -354,7 +370,7 @@ export function App() {
               title="Back to Landing Page"
             >
               <img
-                src={mode === "day" ? "/lets-logo-white.png" : "/lets-logo-black.png"}
+                src="/lets-logo-black.png"
                 alt="Let's Do It"
                 className="h-6 w-auto object-contain"
               />
@@ -386,7 +402,15 @@ export function App() {
                     )}
                   />
                   <span>
-                    {timer.isBreak ? "Break" : "Focus"} · {timer.formattedClock}
+                    {timer.isBreak
+                      ? `Break · ${timer.formattedClock}`
+                      : timer.timerMode === "stopwatch"
+                        ? `Focus · ${timer.formattedClock}`
+                        : `Focus · ${
+                            timer.timerMode === "pomodoro"
+                              ? timer.pomodoroMinutes
+                              : timer.countdownMinutes
+                          }m (${timer.formattedElapsed})`}
                   </span>
                 </button>
               )}
