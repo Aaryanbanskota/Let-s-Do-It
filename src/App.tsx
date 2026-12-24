@@ -11,6 +11,7 @@ import {
   VolumeX,
 } from "lucide-react";
 
+import { DevAchievementsPage } from "@/components/DevAchievementsPage";
 import { FullscreenGate } from "@/components/FullscreenGate";
 import { InfoPage, type InfoPageKind } from "@/components/InfoPage";
 import { LandingPage } from "@/components/LandingPage";
@@ -63,6 +64,7 @@ type AppView =
   | "updates"
   | "info"
   | "workspace"
+  | "dev-ac"
   | "404";
 
 function parseRoute(pathname: string): {
@@ -107,6 +109,9 @@ function parseRoute(pathname: string): {
   }
   if (clean === "/import") {
     return { view: "workspace", page: "dashboard" };
+  }
+  if (clean === "/ac") {
+    return { view: "dev-ac" };
   }
   return { view: "404" };
 }
@@ -203,6 +208,9 @@ export function App() {
     });
   const [profileOpen, setProfileOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [shareInitialPanel, setShareInitialPanel] = useState<
+    "none" | "edit" | "qr"
+  >("none");
   const [toolOpen, setToolOpen] = useState(false);
   const [toolTab, setToolTab] = useState<"notes" | "todo">("notes");
   const [ambientMode, setAmbientMode] = useState<AmbientMode>("off");
@@ -222,11 +230,14 @@ export function App() {
     !(store.state.profile.hasCompletedOnboarding ?? false);
   const customBg = store.state.profile.customBackground ?? null;
 
-  const unlockedAchievements = getUnlockedAchievements({
-    streak: store.stats.streak,
-    totalHoursSpent: store.stats.totalHoursSpent,
-    sessionsCount: store.state.sessions.length,
-  });
+  const unlockedAchievements = getUnlockedAchievements(
+    {
+      streak: store.stats.streak,
+      totalHoursSpent: store.stats.totalHoursSpent,
+      sessionsCount: store.state.sessions.length,
+    },
+    store.state.profile.manualUnlockedAchievements ?? []
+  );
   const redeemedSet = new Set(store.state.profile.redeemedAchievements ?? []);
   const unredeemedAchievements = unlockedAchievements.filter(
     (a) => !redeemedSet.has(a.id)
@@ -492,7 +503,7 @@ export function App() {
   return (
     <div className="relative min-h-screen bg-background text-foreground">
       <FullscreenGate
-        isFullscreen={effectiveFullscreen}
+        isFullscreen={view === "dev-ac" || effectiveFullscreen}
         hasExitedOnce={hasExitedOnce}
         exitedDuringTimer={exitedDuringTimer}
         penaltyMinutes={currentPenaltyMinutes}
@@ -538,6 +549,16 @@ export function App() {
           onOpenUpdates={() => navigateTo("updates")}
           onBackToLanding={() => navigateTo("landing")}
           onEnterWorkspace={() => navigateTo("workspace", "dashboard")}
+        />
+      ) : view === "dev-ac" ? (
+        <DevAchievementsPage
+          profile={store.state.profile}
+          onUpdateProfile={store.updateProfile}
+          onOpenWorkspaceDashboard={() => navigateTo("workspace", "dashboard")}
+          onOpenShareEdit={() => {
+            setShareInitialPanel("edit");
+            setShareOpen(true);
+          }}
         />
       ) : view === "404" ? (
         <NotFoundPage
@@ -976,7 +997,11 @@ export function App() {
 
           <ShareStreakDialog
             open={shareOpen}
-            onOpenChange={setShareOpen}
+            onOpenChange={(nextOpen) => {
+              setShareOpen(nextOpen);
+              if (!nextOpen) setShareInitialPanel("none");
+            }}
+            initialPanel={shareInitialPanel}
             profile={store.state.profile}
             onUpdateProfile={store.updateProfile}
             stats={store.stats}
@@ -1003,7 +1028,7 @@ export function App() {
             <AchievementChestOverlay
               pendingAchievement={pendingAchievement}
               playSound={store.state.profile.playSound}
-              onRedeem={(achievementId, addToCard) => {
+              onRedeem={(achievementId, addToCard, openShareAfter) => {
                 const prevRedeemed =
                   store.state.profile.redeemedAchievements ?? [];
                 const nextRedeemed = prevRedeemed.includes(achievementId)
@@ -1021,6 +1046,11 @@ export function App() {
                   redeemedAchievements: nextRedeemed,
                   equippedAchievements: nextEquipped,
                 });
+
+                if (openShareAfter) {
+                  setShareInitialPanel("edit");
+                  setShareOpen(true);
+                }
               }}
             />
           )}

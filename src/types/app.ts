@@ -119,6 +119,7 @@ export interface UserProfile {
   enableSeasonalEvents?: boolean;
   redeemedAchievements?: string[];
   equippedAchievements?: string[];
+  manualUnlockedAchievements?: string[];
 }
 
 export interface PenaltyRecord {

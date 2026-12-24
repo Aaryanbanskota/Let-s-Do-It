@@ -35,7 +35,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatMinutesAsHoursMins } from "@/hooks/useStudyStore";
-import { ACHIEVEMENTS_CATALOG } from "@/lib/achievements";
+import {
+  ACHIEVEMENTS_CATALOG,
+  RARITY_META,
+  RARITY_RANK,
+} from "@/lib/achievements";
 import {
   encodeQrPayload,
   generateSessionToken,
@@ -61,6 +65,7 @@ import { downloadShareCardPng } from "./shareCardExport";
 interface ShareStreakDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialPanel?: "none" | "edit" | "qr";
   profile: UserProfile;
   onUpdateProfile: (patch: Partial<UserProfile>) => void;
   stats: {
@@ -103,6 +108,7 @@ const AVATAR_PRESETS = [
 export function ShareStreakDialog({
   open,
   onOpenChange,
+  initialPanel = "none",
   profile,
   onUpdateProfile,
   stats,
@@ -141,7 +147,7 @@ export function ShareStreakDialog({
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
-  // Reset panel to closed whenever the dialog closes
+  // Reset or apply initialPanel whenever the dialog opens/closes
   useEffect(() => {
     if (!open) {
       setPanelMode("none");
@@ -151,8 +157,10 @@ export function ShareStreakDialog({
       setIncomingDevice(null);
       activeConnRef.current = null;
       approvedConnRef.current = null;
+    } else if (initialPanel !== "none") {
+      setPanelMode(initialPanel);
     }
-  }, [open]);
+  }, [open, initialPanel]);
 
   const cardTheme: ShareCardTheme = profile.shareCardTheme ?? "dark";
   const activeMetrics: ShareMetricId[] =
@@ -175,6 +183,15 @@ export function ShareStreakDialog({
       ? equippedIds.filter((x) => x !== id)
       : [...equippedIds, id].slice(0, 6);
     onUpdateProfile({ equippedAchievements: next });
+  };
+
+  const handleEquipBest = () => {
+    playTickSound(profile.playSound);
+    const sortedBest = [...redeemedAchievements]
+      .sort((a, b) => RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity])
+      .slice(0, 6)
+      .map((a) => a.id);
+    onUpdateProfile({ equippedAchievements: sortedBest });
   };
 
   const snapshot: ShareAnalyticsSnapshot = {
@@ -990,13 +1007,26 @@ export function ShareStreakDialog({
 
                 {/* Achievements on Card Picker */}
                 <div className="flex flex-col gap-2.5 rounded-xl border bg-muted/20 p-4">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Achievements on Card
                     </span>
-                    <span className="text-[11px] text-muted-foreground">
-                      {equippedIds.length} / 6 equipped
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {redeemedAchievements.length > 0 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={handleEquipBest}
+                          className="h-6 px-2 text-[11px]"
+                        >
+                          Equip the Best
+                        </Button>
+                      )}
+                      <span className="text-[11px] text-muted-foreground">
+                        {equippedIds.length} / 6
+                      </span>
+                    </div>
                   </div>
                   {redeemedAchievements.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
@@ -1007,11 +1037,13 @@ export function ShareStreakDialog({
                     <div className="flex flex-wrap gap-1.5">
                       {redeemedAchievements.map((ach) => {
                         const isEquipped = equippedIds.includes(ach.id);
+                        const rarityMeta = RARITY_META[ach.rarity];
                         return (
                           <button
                             key={ach.id}
                             type="button"
                             onClick={() => toggleEquippedAchievement(ach.id)}
+                            title={`${ach.title} (${rarityMeta.label}) — ${ach.description}`}
                             className={cn(
                               "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors",
                               isEquipped
@@ -1026,6 +1058,14 @@ export function ShareStreakDialog({
                               className="size-4 object-contain"
                             />
                             <span>{ach.title}</span>
+                            <span
+                              className={cn(
+                                "rounded px-1 py-0.2 text-[9px] font-medium uppercase",
+                                rarityMeta.badgeClass
+                              )}
+                            >
+                              {rarityMeta.label}
+                            </span>
                           </button>
                         );
                       })}

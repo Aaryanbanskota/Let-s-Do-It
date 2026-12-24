@@ -84,6 +84,7 @@ function createEmptyState(): StoreState {
       enableSeasonalEvents: true,
       redeemedAchievements: [],
       equippedAchievements: [],
+      manualUnlockedAchievements: [],
     },
     penalty: {
       lastPenaltyMinutes: 0,

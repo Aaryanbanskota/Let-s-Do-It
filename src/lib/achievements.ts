@@ -1,5 +1,52 @@
 export type AchievementGiver = "developer" | "king";
 
+export type AchievementRarity =
+  | "basic"
+  | "normal"
+  | "rare"
+  | "very_rare"
+  | "extreme"
+  | "unobtainable";
+
+export const RARITY_RANK: Record<AchievementRarity, number> = {
+  unobtainable: 6,
+  extreme: 5,
+  very_rare: 4,
+  rare: 3,
+  normal: 2,
+  basic: 1,
+};
+
+export const RARITY_META: Record<
+  AchievementRarity,
+  { label: string; badgeClass: string }
+> = {
+  basic: {
+    label: "Basic",
+    badgeClass: "border-zinc-400/30 bg-zinc-500/15 text-zinc-300",
+  },
+  normal: {
+    label: "Normal",
+    badgeClass: "border-sky-400/35 bg-sky-500/15 text-sky-300",
+  },
+  rare: {
+    label: "Rare",
+    badgeClass: "border-violet-400/40 bg-violet-500/15 text-violet-300",
+  },
+  very_rare: {
+    label: "Very Rare",
+    badgeClass: "border-amber-400/45 bg-amber-500/15 text-amber-300",
+  },
+  extreme: {
+    label: "Extreme",
+    badgeClass: "border-rose-500/45 bg-rose-500/15 text-rose-300",
+  },
+  unobtainable: {
+    label: "Unobtainable",
+    badgeClass: "border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-300",
+  },
+};
+
 export interface AchievementStatsInput {
   streak: number;
   totalHoursSpent: number;
@@ -11,7 +58,9 @@ export interface AchievementDefinition {
   title: string;
   description: string;
   iconSrc: string;
+  iconScale?: number;
   giver: AchievementGiver;
+  rarity: AchievementRarity;
   isUnlocked: (stats: AchievementStatsInput) => boolean;
 }
 
@@ -44,7 +93,9 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     title: "First Spark",
     description: "Complete your first study session.",
     iconSrc: "/images/achivement/fire-coin-01.png",
+    iconScale: 1.0,
     giver: "developer",
+    rarity: "basic",
     isUnlocked: (s) => s.sessionsCount >= 1,
   },
   {
@@ -52,7 +103,9 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     title: "Three-Day Clover",
     description: "Maintain a 3-day study streak.",
     iconSrc: "/images/achivement/4-leaf-clover-01.png",
+    iconScale: 1.0,
     giver: "developer",
+    rarity: "normal",
     isUnlocked: (s) => s.streak >= 3,
   },
   {
@@ -60,7 +113,9 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     title: "Ocean Ripple",
     description: "Study for 5 total hours.",
     iconSrc: "/images/achivement/see-wave-01.png",
+    iconScale: 1.2,
     giver: "developer",
+    rarity: "normal",
     isUnlocked: (s) => s.totalHoursSpent >= 5,
   },
   {
@@ -68,7 +123,9 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     title: "Scholar's Grimoire",
     description: "Complete 10 focus sessions.",
     iconSrc: "/images/achivement/skull-book-01.png",
+    iconScale: 1.35,
     giver: "developer",
+    rarity: "rare",
     isUnlocked: (s) => s.sessionsCount >= 10,
   },
   {
@@ -76,7 +133,9 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     title: "Anchored Focus",
     description: "Cross 15 hours of total study time.",
     iconSrc: "/images/achivement/anker-wing-01.png",
+    iconScale: 1.25,
     giver: "developer",
+    rarity: "rare",
     isUnlocked: (s) => s.totalHoursSpent >= 15,
   },
 
@@ -86,7 +145,9 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     title: "Phoenix Streak",
     description: "Maintain a 7-day study streak.",
     iconSrc: "/images/achivement/fire-wing-01.png",
+    iconScale: 1.75,
     giver: "king",
+    rarity: "rare",
     isUnlocked: (s) => s.streak >= 7,
   },
   {
@@ -94,7 +155,9 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     title: "Tidebinder",
     description: "Cross 20 hours of total study time.",
     iconSrc: "/images/achivement/see-tridend-hold-by-octupus-01.png",
+    iconScale: 1.45,
     giver: "king",
+    rarity: "very_rare",
     isUnlocked: (s) => s.totalHoursSpent >= 20,
   },
   {
@@ -102,7 +165,9 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     title: "Obsidian Bloom",
     description: "Maintain a 14-day study streak.",
     iconSrc: "/images/achivement/skull-withblack-flower-01.png",
+    iconScale: 1.35,
     giver: "king",
+    rarity: "very_rare",
     isUnlocked: (s) => s.streak >= 14,
   },
   {
@@ -110,7 +175,9 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     title: "Crown of Discipline",
     description: "Reach 50 hours of total study time.",
     iconSrc: "/images/achivement/king-crown-01.png",
+    iconScale: 1.45,
     giver: "king",
+    rarity: "extreme",
     isUnlocked: (s) => s.totalHoursSpent >= 50,
   },
   {
@@ -118,21 +185,29 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     title: "Demon Sovereign",
     description: "Maintain a 30-day study streak.",
     iconSrc: "/images/achivement/devil-crown-01.png",
+    iconScale: 1.45,
     giver: "king",
+    rarity: "extreme",
     isUnlocked: (s) => s.streak >= 30,
   },
   {
     id: "void-ascendant",
     title: "Void Ascendant",
-    description: "Reach 100 hours of total study time.",
+    description: "Mythic relic beyond ordinary limits.",
     iconSrc: "/images/achivement/void-01.png",
+    iconScale: 1.5,
     giver: "king",
-    isUnlocked: (s) => s.totalHoursSpent >= 100,
+    rarity: "unobtainable",
+    isUnlocked: () => false,
   },
 ];
 
 export function getUnlockedAchievements(
-  stats: AchievementStatsInput
+  stats: AchievementStatsInput,
+  manualUnlockedIds: string[] = []
 ): AchievementDefinition[] {
-  return ACHIEVEMENTS_CATALOG.filter((a) => a.isUnlocked(stats));
+  const manual = new Set(manualUnlockedIds);
+  return ACHIEVEMENTS_CATALOG.filter(
+    (a) => a.isUnlocked(stats) || manual.has(a.id)
+  );
 }

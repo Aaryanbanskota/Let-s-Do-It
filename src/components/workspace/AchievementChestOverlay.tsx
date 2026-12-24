@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import {
   ACHIEVEMENT_GIVERS,
   type AchievementDefinition,
+  type AchievementRarity,
+  RARITY_META,
 } from "@/lib/achievements";
 import { playTickSound } from "@/lib/sound";
 import { cn } from "@/lib/utils";
@@ -12,18 +14,99 @@ import { cn } from "@/lib/utils";
 interface AchievementChestOverlayProps {
   pendingAchievement: AchievementDefinition | null;
   playSound: boolean;
-  onRedeem: (achievementId: string, addToCard: boolean) => void;
+  onRedeem: (
+    achievementId: string,
+    addToCard: boolean,
+    openShareAfter?: boolean
+  ) => void;
 }
 
 type ChestStage = "sitting" | "centered" | "shaking" | "revealed";
 
+interface ChestPalette {
+  bodyDark: string;
+  bodyMid: string;
+  lid: string;
+  trim: string;
+  trimLight: string;
+  lockKeyhole: string;
+  glowHex: string;
+}
+
+const CHEST_PALETTES: Record<AchievementRarity, ChestPalette> = {
+  // Basic: Brown wooden chest
+  basic: {
+    bodyDark: "#78350f",
+    bodyMid: "#92400e",
+    lid: "#b45309",
+    trim: "#d97706",
+    trimLight: "#fbbf24",
+    lockKeyhole: "#451a03",
+    glowHex: "rgba(217, 119, 6, 0.45)",
+  },
+  // Normal: Iron chest
+  normal: {
+    bodyDark: "#334155",
+    bodyMid: "#475569",
+    lid: "#64748b",
+    trim: "#94a3b8",
+    trimLight: "#e2e8f0",
+    lockKeyhole: "#0f172a",
+    glowHex: "rgba(148, 163, 184, 0.45)",
+  },
+  // Rare: Diamond chest
+  rare: {
+    bodyDark: "#0e7490",
+    bodyMid: "#0891b2",
+    lid: "#06b6d4",
+    trim: "#22d3ee",
+    trimLight: "#a5f3fc",
+    lockKeyhole: "#083344",
+    glowHex: "rgba(34, 211, 238, 0.5)",
+  },
+  // Very Rare: Golden chest
+  very_rare: {
+    bodyDark: "#b45309",
+    bodyMid: "#d97706",
+    lid: "#f59e0b",
+    trim: "#facc15",
+    trimLight: "#fef08a",
+    lockKeyhole: "#451a03",
+    glowHex: "rgba(250, 204, 21, 0.55)",
+  },
+  // Extreme: Red chest
+  extreme: {
+    bodyDark: "#7f1d1d",
+    bodyMid: "#991b1b",
+    lid: "#dc2626",
+    trim: "#f87171",
+    trimLight: "#fecaca",
+    lockKeyhole: "#450a0a",
+    glowHex: "rgba(239, 68, 68, 0.55)",
+  },
+  // Unobtainable: Purple void chest
+  unobtainable: {
+    bodyDark: "#4c1d95",
+    bodyMid: "#5b21b6",
+    lid: "#7c3aed",
+    trim: "#a855f7",
+    trimLight: "#e9d5ff",
+    lockKeyhole: "#2e1065",
+    glowHex: "rgba(168, 85, 247, 0.6)",
+  },
+};
+
 function PixelChestSvg({
+  rarity,
   open = false,
   className,
 }: {
+  rarity: AchievementRarity;
   open?: boolean;
   className?: string;
 }) {
+  const pal = CHEST_PALETTES[rarity];
+
   return (
     <svg
       viewBox="0 0 64 64"
@@ -35,40 +118,37 @@ function PixelChestSvg({
       <ellipse cx="32" cy="57" rx="22" ry="4" fill="rgba(0,0,0,0.45)" />
 
       {/* Chest Base */}
-      <rect x="10" y="28" width="44" height="26" rx="2" fill="#78350f" />
-      <rect x="12" y="30" width="40" height="22" fill="#92400e" />
-      {/* Wood planks */}
-      <rect x="12" y="37" width="40" height="2" fill="#78350f" />
-      <rect x="12" y="45" width="40" height="2" fill="#78350f" />
+      <rect x="10" y="28" width="44" height="26" rx="2" fill={pal.bodyDark} />
+      <rect x="12" y="30" width="40" height="22" fill={pal.bodyMid} />
+      {/* Planks */}
+      <rect x="12" y="37" width="40" height="2" fill={pal.bodyDark} />
+      <rect x="12" y="45" width="40" height="2" fill={pal.bodyDark} />
 
-      {/* Gold side straps */}
-      <rect x="10" y="28" width="5" height="26" fill="#f59e0b" />
-      <rect x="49" y="28" width="5" height="26" fill="#f59e0b" />
-      <rect x="10" y="50" width="44" height="4" fill="#d97706" />
+      {/* Side straps */}
+      <rect x="10" y="28" width="5" height="26" fill={pal.trim} />
+      <rect x="49" y="28" width="5" height="26" fill={pal.trim} />
+      <rect x="10" y="50" width="44" height="4" fill={pal.trim} />
 
       {open ? (
         <>
-          {/* Open dark interior glow */}
-          <rect x="14" y="24" width="36" height="8" fill="#fef08a" opacity="0.85" />
-          {/* Tilted open lid */}
-          <rect x="10" y="8" width="44" height="16" rx="2" fill="#92400e" />
-          <rect x="12" y="10" width="40" height="12" fill="#b45309" />
-          <rect x="10" y="8" width="5" height="16" fill="#f59e0b" />
-          <rect x="49" y="8" width="5" height="16" fill="#f59e0b" />
-          <rect x="10" y="8" width="44" height="3" fill="#fbbf24" />
+          <rect x="14" y="24" width="36" height="8" fill={pal.trimLight} opacity="0.9" />
+          <rect x="10" y="8" width="44" height="16" rx="2" fill={pal.bodyMid} />
+          <rect x="12" y="10" width="40" height="12" fill={pal.lid} />
+          <rect x="10" y="8" width="5" height="16" fill={pal.trim} />
+          <rect x="49" y="8" width="5" height="16" fill={pal.trim} />
+          <rect x="10" y="8" width="44" height="3" fill={pal.trimLight} />
         </>
       ) : (
         <>
-          {/* Closed Lid */}
-          <rect x="10" y="16" width="44" height="14" rx="2" fill="#92400e" />
-          <rect x="12" y="18" width="40" height="10" fill="#b45309" />
-          <rect x="10" y="16" width="44" height="3" fill="#fbbf24" />
-          <rect x="10" y="16" width="5" height="14" fill="#f59e0b" />
-          <rect x="49" y="16" width="5" height="14" fill="#f59e0b" />
-          {/* Gold center trim & lock */}
-          <rect x="10" y="27" width="44" height="3" fill="#fbbf24" />
-          <rect x="27" y="24" width="10" height="10" rx="1" fill="#fbbf24" />
-          <rect x="30" y="27" width="4" height="5" fill="#451a03" />
+          <rect x="10" y="16" width="44" height="14" rx="2" fill={pal.bodyMid} />
+          <rect x="12" y="18" width="40" height="10" fill={pal.lid} />
+          <rect x="10" y="16" width="44" height="3" fill={pal.trimLight} />
+          <rect x="10" y="16" width="5" height="14" fill={pal.trim} />
+          <rect x="49" y="16" width="5" height="14" fill={pal.trim} />
+          {/* Center trim & lock */}
+          <rect x="10" y="27" width="44" height="3" fill={pal.trimLight} />
+          <rect x="27" y="24" width="10" height="10" rx="1" fill={pal.trimLight} />
+          <rect x="30" y="27" width="4" height="5" fill={pal.lockKeyhole} />
         </>
       )}
     </svg>
@@ -81,19 +161,63 @@ export function AchievementChestOverlay({
   onRedeem,
 }: AchievementChestOverlayProps) {
   const [stage, setStage] = useState<ChestStage>("sitting");
+  const [enterPhase, setEnterPhase] = useState<
+    "hidden" | "character" | "bubble" | "chest"
+  >("hidden");
 
-  // Reset stage whenever a new achievement becomes active
+  // Smooth staggered entrance: character -> speech bubble -> chest
   useEffect(() => {
     setStage("sitting");
-  }, [pendingAchievement?.id]);
+    setEnterPhase("hidden");
+    if (!pendingAchievement) return;
+
+    let cancelled = false;
+    const giverSrc = ACHIEVEMENT_GIVERS[pendingAchievement.giver].characterSrc;
+    const img = new Image();
+    img.src = giverSrc;
+    const ready =
+      typeof img.decode === "function"
+        ? img.decode().catch(() => {})
+        : new Promise<void>((res) => {
+            img.onload = () => res();
+            img.onerror = () => res();
+          });
+
+    const timers: number[] = [];
+    ready.then(() => {
+      if (cancelled) return;
+      timers.push(
+        window.setTimeout(() => {
+          if (!cancelled) setEnterPhase("character");
+        }, 40),
+        window.setTimeout(() => {
+          if (!cancelled) setEnterPhase("bubble");
+        }, 380),
+        window.setTimeout(() => {
+          if (!cancelled) setEnterPhase("chest");
+        }, 720)
+      );
+    });
+
+    return () => {
+      cancelled = true;
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [pendingAchievement?.id, pendingAchievement?.giver]);
 
   if (!pendingAchievement) return null;
 
   const giverMeta = ACHIEVEMENT_GIVERS[pendingAchievement.giver];
+  const rarityMeta = RARITY_META[pendingAchievement.rarity];
+  const chestPalette = CHEST_PALETTES[pendingAchievement.rarity];
   const promptText =
     pendingAchievement.giver === "developer"
       ? "Hey, you have unlocked an achievement! Want to see what it is? Take this."
       : giverMeta.promptLines[0];
+
+  const showCharacter = enterPhase !== "hidden";
+  const showBubble = enterPhase === "bubble" || enterPhase === "chest";
+  const showChest = enterPhase === "chest";
 
   const handleOpenSmallChest = () => {
     playTickSound(playSound);
@@ -115,8 +239,15 @@ export function AchievementChestOverlay({
         aria-live="polite"
         className="pointer-events-none fixed bottom-14 left-2 z-30 flex items-end gap-2 select-none sm:bottom-0 sm:left-5 sm:gap-3 lg:left-16"
       >
-        {/* Giver character sitting patiently */}
-        <div className="shrink-0 animate-in fade-in-0 slide-in-from-bottom-6 duration-500">
+        {/* Step 1: Character glides smoothly up */}
+        <div
+          className={cn(
+            "shrink-0 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            showCharacter
+              ? "translate-y-0 opacity-100"
+              : "translate-y-full opacity-0"
+          )}
+        >
           <img
             src={giverMeta.characterSrc}
             alt={giverMeta.name}
@@ -125,16 +256,38 @@ export function AchievementChestOverlay({
           />
         </div>
 
-        {/* Lively small chest + speech bubble */}
+        {/* Step 2 & 3: Speech bubble then lively chest */}
         <div className="flex flex-col items-start gap-2 pb-2 sm:pb-5">
-          <div className="relative max-w-[calc(100vw-9.5rem)] border-2 border-amber-400/50 bg-[#111114]/95 px-3 py-2 font-mono text-[11px] leading-relaxed text-zinc-100 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.8)] backdrop-blur-md sm:max-w-[270px] sm:px-3.5 sm:py-2.5 sm:text-xs">
-            <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wider text-amber-400">
-              {giverMeta.name}
-            </span>
+          <div
+            className={cn(
+              "relative max-w-[calc(100vw-9.5rem)] origin-bottom-left border-2 bg-[#111114]/95 px-3 py-2 font-mono text-[11px] leading-relaxed text-zinc-100 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.8)] backdrop-blur-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:max-w-[270px] sm:px-3.5 sm:py-2.5 sm:text-xs",
+              showBubble
+                ? "translate-y-0 scale-100 opacity-100"
+                : "translate-y-3 scale-90 opacity-0"
+            )}
+            style={{ borderColor: chestPalette.trim }}
+          >
+            <div className="mb-0.5 flex items-center gap-1.5">
+              <span
+                className="text-[10px] font-semibold uppercase tracking-wider"
+                style={{ color: chestPalette.trimLight }}
+              >
+                {giverMeta.name}
+              </span>
+              <span
+                className={cn(
+                  "rounded px-1 py-0 text-[9px] font-medium uppercase",
+                  rarityMeta.badgeClass
+                )}
+              >
+                {rarityMeta.label}
+              </span>
+            </div>
             <p className="text-white/95">{promptText}</p>
             <span
               aria-hidden="true"
-              className="absolute -bottom-2 left-4 h-2 w-2 border-r-2 border-b-2 border-amber-400/50 bg-[#111114]"
+              className="absolute -bottom-2 left-4 h-2 w-2 border-r-2 border-b-2 bg-[#111114]"
+              style={{ borderColor: chestPalette.trim }}
             />
           </div>
 
@@ -143,10 +296,22 @@ export function AchievementChestOverlay({
             onClick={handleOpenSmallChest}
             aria-label="Open unlocked achievement chest"
             title="Click to open your achievement chest!"
-            className="pointer-events-auto group relative flex items-center gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 backdrop-blur-md transition-transform duration-200 hover:scale-105 active:scale-95"
+            className={cn(
+              "pointer-events-auto group relative flex items-center gap-2 rounded-xl border bg-black/50 px-2.5 py-1.5 backdrop-blur-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95",
+              showChest
+                ? "translate-y-0 scale-100 opacity-100"
+                : "pointer-events-none translate-y-4 scale-75 opacity-0"
+            )}
+            style={{ borderColor: chestPalette.trim }}
           >
-            <PixelChestSvg className="animate-chest-bob size-11 drop-shadow-[0_4px_12px_rgba(245,158,11,0.45)] sm:size-13" />
-            <span className="pr-1 font-mono text-[11px] font-semibold text-amber-300">
+            <PixelChestSvg
+              rarity={pendingAchievement.rarity}
+              className="animate-chest-bob size-11 sm:size-13"
+            />
+            <span
+              className="pr-1 font-mono text-[11px] font-semibold"
+              style={{ color: chestPalette.trimLight }}
+            >
               Tap Chest!
             </span>
           </button>
@@ -162,12 +327,20 @@ export function AchievementChestOverlay({
       aria-label="Achievement Unlocked"
       className="fixed inset-0 z-70 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md animate-in fade-in-0 duration-300"
     >
-      <div className="flex w-full max-w-md flex-col items-center gap-5 rounded-3xl border border-amber-500/30 bg-[#121216]/95 p-6 text-center shadow-[0_30px_90px_rgba(0,0,0,0.85)] sm:p-8">
+      <div
+        className="flex w-full max-w-md flex-col items-center gap-5 rounded-3xl border bg-[#121216]/95 p-6 text-center shadow-[0_30px_90px_rgba(0,0,0,0.85)] sm:p-8"
+        style={{ borderColor: chestPalette.trim }}
+      >
         {stage !== "revealed" ? (
           <>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-amber-300">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] uppercase tracking-widest",
+                rarityMeta.badgeClass
+              )}
+            >
               <Sparkles className="size-3.5" />
-              You Unlocked an Achievement!
+              {rarityMeta.label} Achievement Unlocked!
             </span>
 
             <button
@@ -176,8 +349,12 @@ export function AchievementChestOverlay({
               aria-label="Shake and open chest"
               className="group relative flex items-center justify-center rounded-3xl p-4 focus:outline-none"
             >
-              <div className="pointer-events-none absolute inset-0 rounded-full bg-amber-400/15 blur-2xl transition-opacity group-hover:opacity-100" />
+              <div
+                className="pointer-events-none absolute inset-0 rounded-full blur-2xl transition-opacity group-hover:opacity-100"
+                style={{ backgroundColor: chestPalette.glowHex }}
+              />
               <PixelChestSvg
+                rarity={pendingAchievement.rarity}
                 className={cn(
                   "relative size-36 transition-transform duration-300 sm:size-44",
                   stage === "shaking"
@@ -194,25 +371,40 @@ export function AchievementChestOverlay({
             </p>
           </>
         ) : (
-          <div className="animate-in zoom-in-95 fade-in-0 flex w-full flex-col items-center gap-4 duration-300">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-amber-300">
+          <div className="flex w-full flex-col items-center gap-4">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] uppercase tracking-widest",
+                rarityMeta.badgeClass
+              )}
+            >
               <Sparkles className="size-3.5" />
-              Achievement Unlocked
+              {rarityMeta.label} Achievement
             </span>
 
-            {/* Achievement Icon + Open Chest */}
-            <div className="relative flex flex-col items-center">
-              <div className="pointer-events-none absolute top-0 size-32 rounded-full bg-amber-400/20 blur-2xl" />
+            {/* Achievement Icon Emerging from Open Chest */}
+            <div className="relative flex flex-col items-center pt-2">
+              <div
+                className="pointer-events-none absolute -top-2 size-36 animate-pulse rounded-full blur-2xl"
+                style={{ backgroundColor: chestPalette.glowHex }}
+              />
               <img
                 src={pendingAchievement.iconSrc}
                 alt={pendingAchievement.title}
-                style={{ imageRendering: "pixelated" }}
-                className="relative z-10 size-28 object-contain drop-shadow-[0_12px_28px_rgba(251,191,36,0.4)] sm:size-32"
+                style={{
+                  imageRendering: "pixelated",
+                  transform: `scale(${pendingAchievement.iconScale ?? 1})`,
+                }}
+                className="animate-achievement-emerge relative z-10 size-28 object-contain drop-shadow-[0_14px_30px_rgba(0,0,0,0.65)] sm:size-32"
               />
-              <PixelChestSvg open className="-mt-5 size-20 opacity-85" />
+              <PixelChestSvg
+                rarity={pendingAchievement.rarity}
+                open
+                className="-mt-6 size-20 opacity-90"
+              />
             </div>
 
-            <div className="flex flex-col gap-1">
+            <div className="animate-in fade-in-0 slide-in-from-bottom-2 flex flex-col gap-1 duration-500">
               <h3 className="font-heading text-3xl font-normal text-white">
                 {pendingAchievement.title}
               </h3>
@@ -233,7 +425,7 @@ export function AchievementChestOverlay({
                 variant="outline"
                 onClick={() => {
                   playTickSound(playSound);
-                  onRedeem(pendingAchievement.id, false);
+                  onRedeem(pendingAchievement.id, false, false);
                 }}
                 className="flex-1"
               >
@@ -243,11 +435,11 @@ export function AchievementChestOverlay({
                 type="button"
                 onClick={() => {
                   playTickSound(playSound);
-                  onRedeem(pendingAchievement.id, true);
+                  onRedeem(pendingAchievement.id, true, true);
                 }}
                 className="flex-1 font-semibold"
               >
-                Add to Profile Card
+                Open Share Card
               </Button>
             </div>
           </div>

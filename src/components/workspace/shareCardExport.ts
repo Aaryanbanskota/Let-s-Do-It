@@ -98,7 +98,7 @@ export async function downloadShareCardPng(params: {
   const bannerH = 144;
   const headerBioH = 152;
   const statRowH = 76;
-  const badgesRowH = equippedBadges.length > 0 ? 44 : 0;
+  const badgesRowH = equippedBadges.length > 0 ? 50 : 0;
   const subjectsRowH = showSubjects ? 68 : 0;
   const cardH =
     10 + bannerH + headerBioH + statRows * statRowH + badgesRowH + subjectsRowH;
@@ -368,16 +368,25 @@ export async function downloadShareCardPng(params: {
       }))
     );
 
-    const badgeGap = 8;
-    const badgeSize = 24;
+    const badgeGap = 14;
+    const badgeSize = 30;
     const totalBadgesW =
       loadedBadges.length * badgeSize + (loadedBadges.length - 1) * badgeGap;
     let bxCursor = cx + (cardW - totalBadgesW) / 2;
     const byCenter = cursorY + badgesRowH / 2 - badgeSize / 2;
 
-    loadedBadges.forEach(({ img }) => {
+    loadedBadges.forEach(({ ach, img }) => {
       if (img) {
-        ctx.drawImage(img, bxCursor, byCenter, badgeSize, badgeSize);
+        const s = ach.iconScale ?? 1;
+        const drawSize = badgeSize * s;
+        const offset = (badgeSize - drawSize) / 2;
+        ctx.drawImage(
+          img,
+          bxCursor + offset,
+          byCenter + offset,
+          drawSize,
+          drawSize
+        );
       }
       bxCursor += badgeSize + badgeGap;
     });
