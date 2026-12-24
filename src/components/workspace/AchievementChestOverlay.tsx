@@ -8,7 +8,13 @@ import {
   type AchievementRarity,
   RARITY_META,
 } from "@/lib/achievements";
-import { playTickSound } from "@/lib/sound";
+import {
+  playChestOpenFanfare,
+  playChestSelectSound,
+  playChestShakeSound,
+  playTickSound,
+  playTypeClickSound,
+} from "@/lib/sound";
 import { cn } from "@/lib/utils";
 
 interface AchievementChestOverlayProps {
@@ -219,9 +225,14 @@ export function AchievementChestOverlay({
 
           // Typewriter animation inside the bubble
           let idx = 0;
+          let tickStep = 0;
           typeInterval = window.setInterval(() => {
             if (cancelled) return;
             idx += 2;
+            tickStep += 1;
+            if (tickStep % 2 === 1) {
+              playTypeClickSound(playSound);
+            }
             if (idx >= fullHintText.length) {
               setTypedCount(fullHintText.length);
               if (typeInterval !== null) window.clearInterval(typeInterval);
@@ -257,16 +268,23 @@ export function AchievementChestOverlay({
   const showChest = enterPhase === "chest";
   const visibleHintText = fullHintText.slice(0, typedCount);
 
+  const isHighTier =
+    pendingAchievement.rarity === "rare" ||
+    pendingAchievement.rarity === "very_rare" ||
+    pendingAchievement.rarity === "extreme" ||
+    pendingAchievement.rarity === "unobtainable";
+
   const handleOpenSmallChest = () => {
-    playTickSound(playSound);
+    playChestSelectSound(playSound);
     setStage("centered");
   };
 
   const handleOpenBigChest = () => {
     if (stage !== "centered") return;
-    playTickSound(playSound);
+    playChestShakeSound(playSound);
     setStage("shaking");
     window.setTimeout(() => {
+      playChestOpenFanfare(playSound, isHighTier);
       setStage("revealed");
     }, 750);
   };
