@@ -19,6 +19,7 @@ import type { SubjectItem } from "@/types/app";
 
 interface SubjectsViewProps {
   subjects: SubjectItem[];
+  autoOpenAdd?: boolean;
   onAddSubject: (name: string, color?: string, weeklyGoalMinutes?: number) => void;
   onAddTopic: (subjectId: string, topicName: string) => void;
   onUpdateWeeklyGoal: (subjectId: string, weeklyGoalMinutes: number) => void;
@@ -31,6 +32,7 @@ interface SubjectsViewProps {
  */
 export function SubjectsView({
   subjects,
+  autoOpenAdd = false,
   onAddSubject,
   onAddTopic,
   onUpdateWeeklyGoal,
@@ -38,7 +40,7 @@ export function SubjectsView({
   onDeleteSubject,
 }: SubjectsViewProps) {
   const [search, setSearch] = useState("");
-  const [addingSubject, setAddingSubject] = useState(false);
+  const [addingSubject, setAddingSubject] = useState(autoOpenAdd);
   const [subjectName, setSubjectName] = useState("");
   const [goalHoursDraft, setGoalHoursDraft] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);

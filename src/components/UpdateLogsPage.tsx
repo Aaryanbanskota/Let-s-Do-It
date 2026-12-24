@@ -11,6 +11,17 @@ interface UpdateLogsPageProps {
 
 const CHANGELOG = [
   {
+    version: "v1.5.0",
+    date: "Dec 24, 2026",
+    title: "Shareable Study Card, Interactive Onboarding & Pixel Study Buddies",
+    items: [
+      "Replaced the Share dialog with a customizable Study Profile Card supporting both Dark and Light modes, custom avatar & banner, editable name & bio, read-only study analytics, drag-and-drop card layout, and 2x PNG export.",
+      "Added an interactive first-time Onboarding Tutorial with spotlight highlights, directional arrows, daily study goal setup, and one-click launch into Subjects or Pomodoro Focus Mode.",
+      "Added pixel-art Motivational Study Buddies that appear in the workspace on refresh and at rare intervals with preloaded images and pixel speech bubbles.",
+      "Expanded Focus Mode spacing and typography, and added a zero-flash dark loading screen that waits for fonts and background assets before revealing the workspace.",
+    ],
+  },
+  {
     version: "v1.4.0",
     date: "Dec 24, 2026",
     title: "Direct URL Shortcuts, 404 Page & Update Logs",

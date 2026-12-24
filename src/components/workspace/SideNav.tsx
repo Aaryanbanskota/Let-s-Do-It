@@ -35,6 +35,7 @@ export function SideNav({
 
   return (
     <aside
+      data-tour="sidebar"
       aria-label="Mode switcher"
       className={cn(
         "fixed z-30 flex transition-all duration-300",

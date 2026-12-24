@@ -816,14 +816,15 @@ export function LandingPage({
                   an active timer triggers a proportional make-up penalty.
                 </p>
                 <p>
-                  <strong className="text-foreground">2. Set Subjects &amp; Target:</strong>{" "}
-                  Add your subjects, set your daily targeted hours on the
-                  Dashboard, and pick Pomodoro or Stopwatch/Countdown.
+                  <strong className="text-foreground">2. Guided Setup &amp; Subjects:</strong>{" "}
+                  Complete the quick onboarding tour to set your daily study goal,
+                  then add your subjects or launch Pomodoro Focus Mode immediately.
                 </p>
                 <p>
-                  <strong className="text-foreground">3. Plan &amp; Engram:</strong>{" "}
-                  Map your exam schedule under Plan, and run Day/Week spaced
-                  recall cycles in Engram.
+                  <strong className="text-foreground">3. Share, Plan &amp; Engram:</strong>{" "}
+                  Export Light or Dark Shareable Study Cards with drag-and-drop
+                  analytics, map exam schedules under Plan, and run spaced recall in
+                  Engram.
                 </p>
               </>
             )}

@@ -80,6 +80,7 @@ function createEmptyState(): StoreState {
       bannerUrl: null,
       shareCardMetrics: ["today", "totalTime", "streak", "subjects"],
       shareCardTheme: "dark",
+      hasCompletedOnboarding: false,
     },
     penalty: {
       lastPenaltyMinutes: 0,
@@ -120,6 +121,13 @@ function loadState(): StoreState {
     }
     mergedProfile.avatarUrl = migrateBgPath(mergedProfile.avatarUrl);
     mergedProfile.bannerUrl = migrateBgPath(mergedProfile.bannerUrl);
+    const hasExistingData =
+      (Array.isArray(parsed.sessions) && parsed.sessions.length > 0) ||
+      (Array.isArray(parsed.subjects) && parsed.subjects.length > 0) ||
+      (Array.isArray(parsed.examPlans) && parsed.examPlans.length > 0);
+    if (mergedProfile.hasCompletedOnboarding === undefined) {
+      mergedProfile.hasCompletedOnboarding = hasExistingData;
+    }
     return {
       ...base,
       ...parsed,

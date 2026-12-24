@@ -115,6 +115,7 @@ export interface UserProfile {
   bannerUrl?: string | null;
   shareCardMetrics?: ShareMetricId[];
   shareCardTheme?: ShareCardTheme;
+  hasCompletedOnboarding?: boolean;
 }
 
 export interface PenaltyRecord {

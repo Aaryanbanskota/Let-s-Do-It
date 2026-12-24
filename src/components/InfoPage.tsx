@@ -34,16 +34,16 @@ const INFO_CONTENT: Record<
         body: "By default, Let's Do It requires fullscreen mode so browser tabs and notifications stay out of sight. Exiting fullscreen while a timer is active pauses your session and adds a proportional make-up penalty. You can toggle fullscreen enforcement anytime under Profile → General.",
       },
       {
-        heading: "2. Set Your Daily Target & Subjects",
-        body: "Open Profile → General to set your daily target hours, and head to /subjects to add the subjects you are studying. You can optionally set weekly hour goals and topics for each subject.",
+        heading: "2. Complete Onboarding & Set Your Daily Goal",
+        body: "First-time visitors are guided through an interactive workspace tour to set their daily study goal (1–16 hours) and choose whether to add a Subject & Topic first or jump straight into a Pomodoro session.",
       },
       {
         heading: "3. Run Focus Mode or Log on the Calendar",
         body: "Start a Pomodoro (25/5, 50/10, 90/20), Countdown, or Stopwatch block in /focusmode or /dashboard. When a block finishes, rate your focus (1–5) and record it. You can also click Today or any future date on the calendar to log study hours and daily notes.",
       },
       {
-        heading: "4. Plan Exams & Run Engram Recall",
-        body: "Use /plan to map your exam deadlines, off-days, and weekly study blocks. Use /engram to track spaced-repetition cycles across START, +1 DAY, +1 WEEK, +1 MONTH, and +3 MONTHS.",
+        heading: "4. Share Your Study Card, Plan Exams & Run Engram",
+        body: "Click Share to customize a Light or Dark Study Card with your avatar, banner, editable bio, and drag-and-drop read-only analytics, then export it as a PNG. Use /plan for exam deadlines and /engram for spaced-repetition cycles.",
       },
     ],
   },
@@ -55,7 +55,7 @@ const INFO_CONTENT: Record<
     sections: [
       {
         heading: "Local-First Storage",
-        body: "Let's Do It stores your study sessions, subjects, exam plans, engrams, quick notes, to-do tasks, and preferences locally in your browser's localStorage. We do not sell, rent, or transmit your personal study logs to third-party trackers.",
+        body: "Let's Do It stores your study sessions, subjects, exam plans, engrams, quick notes, to-do tasks, Share Card layout, avatar/banner uploads, and preferences locally in your browser's localStorage. We do not sell, rent, or transmit your personal study logs to third-party trackers.",
       },
       {
         heading: "Device Backups (.json)",
@@ -76,6 +76,10 @@ const INFO_CONTENT: Record<
       {
         heading: "Personal Accountability Tools",
         body: "Let's Do It provides fullscreen lock-in, focus timers, blur-pause guards, and proportional penalty pledges as self-accountability tools. You are in control of enabling or disabling these constraints in your settings.",
+      },
+      {
+        heading: "Verified Study Analytics Integrity",
+        body: "On your Shareable Study Card, you may freely customize your display name, bio, avatar, banner, theme (Light or Dark), and analytics layout order. Recorded study times, streaks, session counts, and subject hours remain read-only so shared cards stay authentic.",
       },
       {
         heading: "Data Ownership",

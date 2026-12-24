@@ -27,6 +27,7 @@ import { ExamPlanView } from "@/components/workspace/ExamPlanView";
 import { FloatingWorkspaceTool } from "@/components/workspace/FloatingWorkspaceTool";
 import { FocusView } from "@/components/workspace/FocusView";
 import { MotivationalCharacter } from "@/components/workspace/MotivationalCharacter";
+import { OnboardingTutorial } from "@/components/workspace/OnboardingTutorial";
 import { ProfileDialog } from "@/components/workspace/ProfileDialog";
 import { SessionCompleteOverlay } from "@/components/workspace/SessionCompleteOverlay";
 import { ShareStreakDialog } from "@/components/workspace/ShareStreakDialog";
@@ -206,6 +207,7 @@ export function App() {
     subjectId: string | null;
     mode: TimerMode;
   } | null>(null);
+  const [autoOpenSubjectAdd, setAutoOpenSubjectAdd] = useState(false);
 
   // Smoothly dismiss the dark preloader only after fonts, window load, and active background image are ready
   useEffect(() => {
@@ -695,6 +697,7 @@ export function App() {
 
               <button
                 type="button"
+                data-tour="share"
                 onClick={() => {
                   playTickSound(store.state.profile.playSound);
                   setShareOpen(true);
@@ -706,38 +709,41 @@ export function App() {
                 <Share2 className="size-4" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => openTool("notes")}
-                aria-label="Quick Notes (N)"
-                title="Quick Notes (N)"
-                className={cn(
-                  "shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/10 sm:p-2",
-                  toolOpen && toolTab === "notes"
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <StickyNote className="size-4" />
-              </button>
+              <div data-tour="tools" className="flex items-center gap-0.5 sm:gap-1">
+                <button
+                  type="button"
+                  onClick={() => openTool("notes")}
+                  aria-label="Quick Notes (N)"
+                  title="Quick Notes (N)"
+                  className={cn(
+                    "shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/10 sm:p-2",
+                    toolOpen && toolTab === "notes"
+                      ? "text-primary"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <StickyNote className="size-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openTool("todo")}
+                  aria-label="To-Do List (T)"
+                  title="To-Do List (T)"
+                  className={cn(
+                    "shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/10 sm:p-2",
+                    toolOpen && toolTab === "todo"
+                      ? "text-primary"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <ListTodo className="size-4" />
+                </button>
+              </div>
 
               <button
                 type="button"
-                onClick={() => openTool("todo")}
-                aria-label="To-Do List (T)"
-                title="To-Do List (T)"
-                className={cn(
-                  "shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/10 sm:p-2",
-                  toolOpen && toolTab === "todo"
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <ListTodo className="size-4" />
-              </button>
-
-              <button
-                type="button"
+                data-tour="share"
                 onClick={() => {
                   playTickSound(store.state.profile.playSound);
                   setProfileOpen(true);
@@ -810,6 +816,7 @@ export function App() {
               {activePage === "subjects" && (
                 <SubjectsView
                   subjects={store.state.subjects}
+                  autoOpenAdd={autoOpenSubjectAdd}
                   onAddSubject={store.addSubject}
                   onAddTopic={store.addSubjectTopic}
                   onUpdateWeeklyGoal={store.updateSubjectWeeklyGoal}
@@ -921,6 +928,31 @@ export function App() {
           />
 
           <MotivationalCharacter />
+
+          <OnboardingTutorial
+            open={
+              effectiveFullscreen &&
+              !(store.state.profile.hasCompletedOnboarding ?? false)
+            }
+            targetHours={store.state.targetHours}
+            onChangeTargetHours={store.setTargetHours}
+            onSkip={() =>
+              store.updateProfile({ hasCompletedOnboarding: true })
+            }
+            onChooseSubjects={() => {
+              store.updateProfile({ hasCompletedOnboarding: true });
+              setAutoOpenSubjectAdd(true);
+              navigateTo("workspace", "subjects");
+            }}
+            onChooseStartNow={() => {
+              store.updateProfile({ hasCompletedOnboarding: true });
+              navigateTo("workspace", "focus");
+              timer.switchMode("pomodoro");
+              window.setTimeout(() => {
+                timer.start();
+              }, 80);
+            }}
+          />
         </div>
       )}
     </div>

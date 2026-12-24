@@ -14,8 +14,18 @@ A distraction-free, fullscreen-enforced study tracker and deep-work workspace bu
 [![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 
-[Features](#-features) · [Routes & Shortcuts](#-routes--keyboard-shortcuts) · [Getting Started](#-getting-started) · [Documentation](#-documentation) · [Contributing](CONTRIBUTING.md)
+[Preview](#-preview) · [Features](#-features) · [Routes & Shortcuts](#-routes--keyboard-shortcuts) · [Getting Started](#-getting-started) · [Documentation](#-documentation) · [Contributing](CONTRIBUTING.md)
 
+</div>
+
+---
+
+## 🖼️ Preview
+
+<div align="center">
+  <img src="docs/screenshots/share-card.png" alt="Let's Do It Shareable Study Card" width="380" />
+  <br />
+  <sub><b>Shareable Study Profile Card</b> — Dark &amp; Light modes, custom avatar &amp; banner, drag-and-drop read-only analytics, and 2x PNG export.</sub>
 </div>
 
 ---
@@ -26,6 +36,7 @@ Most productivity apps reward you for organizing—folders, tags, color-coded te
 
 - **Fullscreen Lock-In**: Optional strict fullscreen enforcement pauses active timers on exit and logs a proportional make-up debt penalty.
 - **Tab-Blur Guard**: Detects `window.blur` (such as switching windows) while a timer is running and pauses automatically.
+- **Zero-Flash Dark Experience**: Launches with an instant dark preloader that waits for fonts and background assets before revealing the workspace.
 - **Local-First & Private**: Zero accounts required. Everything lives in your browser's `localStorage` with instant `.json` backup export and import across devices.
 
 ---
@@ -34,15 +45,17 @@ Most productivity apps reward you for organizing—folders, tags, color-coded te
 
 | Area | Capabilities |
 | :--- | :--- |
+| **Interactive Onboarding** | First-time visitors receive a guided spotlight tour with directional arrows, daily study goal setup (`1–16h`), and a one-click choice to add a Subject & Topic or start a Pomodoro session immediately. |
 | **Interactive Calendar** | Monthly calendar view with daily logged minutes, click-to-log hours/minutes, study type selector, inline subject creation, and past-day protection. |
-| **Focus Mode** | Stopwatch, Countdown, and one-click Pomodoro presets (`25/5`, `50/10`, `90/20`) with automatic break transitions, live browser tab timer (`Focus [MM:SS]`), and post-session 1–5 focus quality rating. |
+| **Focus Mode** | Spacious timer stage with Stopwatch, Countdown, and one-click Pomodoro presets (`25/5`, `50/10`, `90/20`), automatic break transitions, live browser tab timer (`Focus [MM:SS]`), and post-session 1–5 focus quality rating. |
+| **Shareable Study Card** | Customize a **Dark** or **Light** Study Profile Card with your own avatar, banner, name, and bio. Drag and drop live **read-only** analytics (`Today`, `Total Studied`, `Day Streak`, `Daily Avg`, `Daily Target`, `Sessions`, `Subjects Studied`) and export as a crisp 2x PNG. |
+| **Pixel Study Buddies** | Preloaded pixel-art characters appear in the workspace on refresh and at rare intervals with motivational study quotes in a pixel speech bubble. |
 | **Analytics** | Total hours, daily average, weekly growth, streak counter, Monthly Trends chart, and Annual Activity heatmap. |
-| **Shareable Focus Receipt** | Generate and download a high-resolution PNG Focus Receipt card summarizing your date, streak, subjects, and study time. |
-| **Subjects & Weekly Goals** | Create subjects with custom weekly hour targets and live progress bars. |
+| **Subjects & Topics** | Create subjects with custom weekly hour targets, nested topics, and one-click Study launch. |
 | **Exam Plan** | Set exam deadlines, exclude days you cannot study, assign subjects with target hours, and track daily required pace. |
-| **Engram** | Category-based Day-1 / spaced-repetition study tracker for long-term retention. |
+| **Engram** | Category-based spaced-repetition tracker (`START`, `+1 DAY`, `+1 WEEK`, `+1 MONTH`, `+3 MONTHS`) for long-term retention. |
 | **Quick Notes & To-Do Notch** | Unified floating window that morphs into a draggable Dynamic Island-style notch (touch-supported on mobile), complete with subject-filtered note history. |
-| **Audio & Backgrounds** | Ambient focus soundscapes with automatic headphone detection, plus custom image, GIF, or video backgrounds with zoom/fit and video audio controls. |
+| **Audio & Backgrounds** | Ambient focus soundscapes with automatic headphone detection, plus built-in (`public/images/background-images/`) and custom image, GIF, or video backgrounds with zoom/fit and video audio controls. |
 | **Mobile, Tablet & Landscape** | Fully responsive across desktop, mobile portrait, and mobile landscape with a bottom dock / compact rail and dedicated mobile views. |
 
 ---
@@ -55,9 +68,9 @@ Most productivity apps reward you for organizing—folders, tags, color-coded te
 | :--- | :--- |
 | `/` | Landing page (GSAP + Lenis scroll-triggered showcase) |
 | `/dashboard` | Calendar & Quick Focus split view (Calendar-only on mobile/tablet) |
-| `/focusmode` | Fullscreen Focus Mode timer |
+| `/focusmode` | Spacious Focus Mode timer |
 | `/analytics` | Overview, Monthly Trends & Annual Heatmap |
-| `/subjects` | Subject list & weekly goal progress |
+| `/subjects` | Subject list, topics & weekly goal progress |
 | `/examplan` | Exam planning & deadline pace tracker |
 | `/engram` | Engram spaced-repetition tracker |
 | `/docs` | Sticky-sidebar Documentation with live search |
@@ -111,12 +124,20 @@ npm run dev
 
 ```text
 ├── .github/                 # CI workflow, issue templates, and PR template
-├── docs/                    # Architecture, feature guide, and deployment docs
-├── public/                  # Static assets, logos, backgrounds, sitemap.xml, robots.txt
+├── docs/                    # Architecture, feature guide, deployment docs, and screenshots
+├── public/
+│   ├── images/
+│   │   ├── background-images/ # Built-in workspace & banner backgrounds
+│   │   └── character/       # Transparent pixel-art motivational study buddies
+│   ├── lets-logo-black.png
+│   ├── lets-logo-white.png
+│   └── ...                  # Favicons, sitemap.xml, robots.txt
 ├── src/
 │   ├── components/
 │   │   ├── ui/              # Reusable shadcn/ui & Base UI primitives
-│   │   ├── workspace/       # Dashboard, Focus, Analytics, Subjects, Exam Plan, Engram, Profile
+│   │   ├── workspace/       # Dashboard, Focus, Analytics, Subjects, Exam Plan, Engram,
+│   │   │                    # ShareProfileCard, ShareStreakDialog, OnboardingTutorial,
+│   │   │                    # MotivationalCharacter, ProfileDialog
 │   │   ├── LandingPage.tsx  # Animated landing experience
 │   │   ├── Navbar.tsx       # Responsive top navigation bar
 │   │   ├── FullscreenGate.tsx
@@ -128,7 +149,8 @@ npm run dev
 │   ├── hooks/               # useStudyStore, useFocusTimer, useFullscreenGuard, useTimeOfDay
 │   ├── lib/                 # Web Audio sound synthesis & utilities
 │   ├── types/               # TypeScript domain models
-│   └── App.tsx              # Root router, shortcuts, and workspace shell
+│   └── App.tsx              # Root router, preloader dismissal, shortcuts & workspace shell
+├── index.html               # Dark preloader & root mount
 ├── netlify.toml             # Netlify SPA build & redirect configuration
 └── package.json
 ```

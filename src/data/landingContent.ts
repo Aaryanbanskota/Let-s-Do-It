@@ -98,11 +98,11 @@ export const SOLUTION_PILLARS: SolutionPillar[] = [
   },
   {
     step: "04",
-    title: "Circadian Day & Night Sync",
-    subtitle: "Built for every hour",
+    title: "Shareable Study Cards & Buddies",
+    subtitle: "Show real proof",
     description:
-      "Morning clarity or midnight grind—the environment shifts automatically with your local clock so your workspace matches the exact hour you show up.",
-    metric: "Auto-adapts 06:00 / 18:00",
+      "Customize a Light or Dark Study Card with your avatar, banner, and drag-and-drop read-only stats—and stay encouraged by pixel study buddies as you work.",
+    metric: "Export 2x PNG · Local-first",
   },
 ];
 
