@@ -937,6 +937,7 @@ export function App() {
             sessionsCount={store.state.sessions.length}
             subjects={store.state.subjects}
             onOpenProfileData={() => setProfileOpen(true)}
+            onExportBackup={store.exportBackupJson}
           />
 
           <SeasonalOverlay

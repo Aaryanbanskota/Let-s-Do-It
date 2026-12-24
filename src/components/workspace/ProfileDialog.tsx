@@ -1,11 +1,15 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Peer, { type DataConnection } from "peerjs";
 import {
   Bell,
+  CheckCircle2,
   Cloud,
   Download,
   HardDrive,
   Image as ImageIcon,
+  Loader2,
   Palette,
+  QrCode,
   RotateCcw,
   Settings,
   Sliders,
@@ -13,7 +17,20 @@ import {
   Upload,
   UserCircle2,
   Video,
+  XCircle,
 } from "lucide-react";
+import { QrScannerBox } from "@/components/workspace/QrScannerBox";
+import {
+  ShareProfileCard,
+  type ShareAnalyticsSnapshot,
+} from "@/components/workspace/ShareProfileCard";
+import {
+  getApproxLocation,
+  getDeviceLabel,
+  P2P_PEER_OPTIONS,
+  type P2PMessage,
+  type QrConnectTarget,
+} from "@/lib/p2pProfileSync";
 import { getActiveSeasonalEvent, SEASONAL_EVENTS } from "@/lib/seasonalEvents";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -48,6 +65,7 @@ import type {
   ClockStyle,
   CustomBackground,
   SidebarLabelMode,
+  SubjectItem,
   UserProfile,
 } from "@/types/app";
 
@@ -70,6 +88,7 @@ type ProfileSection =
   | "profile"
   | "appearance"
   | "data"
+  | "import"
   | "preferences";
 
 const LIBRARY_BACKGROUNDS: { label: string; url: string }[] = [
@@ -98,6 +117,147 @@ export function ProfileDialog({
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bgUploadRef = useRef<HTMLInputElement>(null);
+
+  // P2P Import Profile state
+  const [importPhase, setImportPhase] = useState<
+    | "scan"
+    | "connecting"
+    | "awaiting_approval"
+    | "confirm"
+    | "importing"
+    | "done"
+    | "rejected"
+    | "error"
+  >("scan");
+  const [importError, setImportError] = useState<string | null>(null);
+  const [remotePreview, setRemotePreview] = useState<{
+    profile: UserProfile;
+    snapshot: ShareAnalyticsSnapshot;
+    subjects: SubjectItem[];
+  } | null>(null);
+  const importPeerRef = useRef<Peer | null>(null);
+  const importConnRef = useRef<DataConnection | null>(null);
+
+  const cleanupImportPeer = () => {
+    importConnRef.current?.close();
+    importConnRef.current = null;
+    importPeerRef.current?.destroy();
+    importPeerRef.current = null;
+  };
+
+  useEffect(() => {
+    if (!open) {
+      cleanupImportPeer();
+      setImportPhase("scan");
+      setRemotePreview(null);
+      setImportError(null);
+    }
+  }, [open]);
+
+  const handleConnectToPeer = async (target: QrConnectTarget) => {
+    cleanupImportPeer();
+    setImportPhase("connecting");
+    setImportError(null);
+    setRemotePreview(null);
+
+    const deviceName = getDeviceLabel();
+    const location = await getApproxLocation();
+
+    const peer = new Peer(P2P_PEER_OPTIONS);
+    importPeerRef.current = peer;
+
+    peer.on("open", () => {
+      const conn = peer.connect(target.peerId, { reliable: true });
+      importConnRef.current = conn;
+
+      conn.on("open", () => {
+        setImportPhase("awaiting_approval");
+        const authMsg: P2PMessage = {
+          type: "auth_request",
+          token: target.token,
+          deviceName,
+          location,
+        };
+        conn.send(authMsg);
+      });
+
+      conn.on("data", (raw) => {
+        const msg = raw as P2PMessage;
+        if (msg?.type === "auth_response") {
+          if (msg.approved) {
+            setRemotePreview({
+              profile: msg.profile,
+              snapshot: msg.snapshot,
+              subjects: msg.subjects,
+            });
+            setImportPhase("confirm");
+          } else {
+            setImportPhase("rejected");
+            cleanupImportPeer();
+          }
+        } else if (msg?.type === "backup") {
+          const ok = onImportBackup(msg.json);
+          if (ok) {
+            setImportPhase("done");
+          } else {
+            setImportError("Received invalid profile backup data.");
+            setImportPhase("error");
+          }
+          cleanupImportPeer();
+        }
+      });
+
+      conn.on("error", () => {
+        setImportError(
+          "Could not reach the other device. Make sure its QR screen is open."
+        );
+        setImportPhase("error");
+        cleanupImportPeer();
+      });
+
+      conn.on("close", () => {
+        setImportPhase((prev) =>
+          prev === "connecting" ||
+          prev === "awaiting_approval" ||
+          prev === "importing"
+            ? "error"
+            : prev
+        );
+      });
+    });
+
+    peer.on("error", () => {
+      setImportError(
+        "Peer-to-peer connection failed. Please try scanning again."
+      );
+      setImportPhase("error");
+      cleanupImportPeer();
+    });
+  };
+
+  const handleRejectImport = () => {
+    playTickSound(profile.playSound);
+    try {
+      importConnRef.current?.send({ type: "decision", accepted: false } satisfies P2PMessage);
+    } catch {
+      // ignore
+    }
+    cleanupImportPeer();
+    setRemotePreview(null);
+    setImportPhase("rejected");
+  };
+
+  const handleAcceptLogin = () => {
+    playTickSound(profile.playSound);
+    setImportPhase("importing");
+    try {
+      importConnRef.current?.send({ type: "decision", accepted: true } satisfies P2PMessage);
+    } catch {
+      setImportError("Connection lost before login could start.");
+      setImportPhase("error");
+      cleanupImportPeer();
+    }
+  };
 
   const initials = profile.name
     .split(" ")
@@ -189,6 +349,7 @@ export function ProfileDialog({
     { id: "profile", label: "Profile", icon: UserCircle2 },
     { id: "appearance", label: "Themes & Background", icon: Palette },
     { id: "data", label: "Data & Backup", icon: HardDrive },
+    { id: "import", label: "Import Profile", icon: QrCode },
     { id: "preferences", label: "Preferences", icon: Sliders },
   ];
 
@@ -256,6 +417,7 @@ export function ProfileDialog({
                 {section === "profile" && "Your Profile"}
                 {section === "appearance" && "Themes & Background"}
                 {section === "data" && "Data, Cloud & Backup"}
+                {section === "import" && "Import Profile via QR"}
                 {section === "preferences" && "Sound & Focus Preferences"}
               </DialogTitle>
               <DialogDescription>
@@ -267,6 +429,8 @@ export function ProfileDialog({
                   "Choose Day/Night theme, clock style, sidebar labels, or upload an image, GIF, or video background."}
                 {section === "data" &&
                   "Export or import a full .json backup across devices, or switch to Cloud."}
+                {section === "import" &&
+                  "Scan a Share QR code from another device to preview and log in peer-to-peer."}
                 {section === "preferences" &&
                   "Configure UI sound effects, notifications, and window-blur protection."}
               </DialogDescription>
@@ -675,7 +839,152 @@ export function ProfileDialog({
               </div>
             )}
 
-            {/* 5. PREFERENCES */}
+            {/* 5. IMPORT PROFILE (P2P QR SCANNER) */}
+            {section === "import" && (
+              <div className="flex flex-col gap-4">
+                {importPhase === "scan" && (
+                  <QrScannerBox onDetected={handleConnectToPeer} />
+                )}
+
+                {importPhase === "connecting" && (
+                  <div className="flex flex-col items-center gap-3 rounded-2xl border border-border/60 bg-muted/20 p-8 text-center">
+                    <Loader2 className="size-8 animate-spin text-primary" />
+                    <p className="text-sm font-medium">
+                      Connecting peer-to-peer...
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Establishing direct WebRTC link with your other device.
+                    </p>
+                  </div>
+                )}
+
+                {importPhase === "awaiting_approval" && (
+                  <div className="flex flex-col items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-8 text-center">
+                    <Loader2 className="size-8 animate-spin text-amber-400" />
+                    <p className="text-sm font-semibold">
+                      Waiting for approval on the other device...
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Please click <strong>Accept</strong> on the device showing
+                      the QR code to view the profile.
+                    </p>
+                  </div>
+                )}
+
+                {importPhase === "confirm" && remotePreview && (
+                  <div className="flex flex-col items-center gap-4">
+                    <p className="text-center text-sm font-semibold">
+                      Are you trying to log in to this account with the profile?
+                    </p>
+
+                    <div className="flex w-full justify-center">
+                      <ShareProfileCard
+                        profile={remotePreview.profile}
+                        theme={remotePreview.profile.shareCardTheme ?? "dark"}
+                        metrics={
+                          remotePreview.profile.shareCardMetrics ?? [
+                            "today",
+                            "totalTime",
+                            "streak",
+                            "subjects",
+                          ]
+                        }
+                        snapshot={remotePreview.snapshot}
+                        subjects={remotePreview.subjects}
+                      />
+                    </div>
+
+                    <div className="flex w-full max-w-[380px] gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleRejectImport}
+                        className="flex-1"
+                      >
+                        Reject
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={handleAcceptLogin}
+                        className="flex-1 font-semibold"
+                      >
+                        Accept
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {importPhase === "importing" && (
+                  <div className="flex flex-col items-center gap-3 rounded-2xl border border-border/60 bg-muted/20 p-8 text-center">
+                    <Loader2 className="size-8 animate-spin text-primary" />
+                    <p className="text-sm font-medium">
+                      Importing profile &amp; study data...
+                    </p>
+                  </div>
+                )}
+
+                {importPhase === "done" && (
+                  <div className="flex flex-col items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-center">
+                    <CheckCircle2 className="size-8 text-emerald-400" />
+                    <p className="text-sm font-semibold text-emerald-300">
+                      Logged in! Profile imported successfully.
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      All subjects, study sessions, plans, and settings are now
+                      synced on this device.
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => onOpenChange(false)}
+                    >
+                      Continue to Workspace
+                    </Button>
+                  </div>
+                )}
+
+                {importPhase === "rejected" && (
+                  <div className="flex flex-col items-center gap-3 rounded-2xl border border-border/60 bg-muted/20 p-6 text-center">
+                    <XCircle className="size-7 text-muted-foreground" />
+                    <p className="text-sm font-medium">Login Rejected</p>
+                    <p className="text-xs text-muted-foreground">
+                      The connection was closed and no data was imported.
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setImportPhase("scan")}
+                    >
+                      Scan Another QR
+                    </Button>
+                  </div>
+                )}
+
+                {importPhase === "error" && (
+                  <div className="flex flex-col items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-center">
+                    <XCircle className="size-7 text-destructive" />
+                    <p className="text-sm font-medium text-destructive">
+                      Connection Failed
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {importError ??
+                        "Could not complete peer-to-peer transfer."}
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setImportPhase("scan")}
+                    >
+                      Try Again
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 6. PREFERENCES */}
             {section === "preferences" && (
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between rounded-xl border border-border/50 bg-muted/20 p-4">
