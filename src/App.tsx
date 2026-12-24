@@ -29,6 +29,7 @@ import { FocusView } from "@/components/workspace/FocusView";
 import { MotivationalCharacter } from "@/components/workspace/MotivationalCharacter";
 import { OnboardingTutorial } from "@/components/workspace/OnboardingTutorial";
 import { ProfileDialog } from "@/components/workspace/ProfileDialog";
+import { SeasonalOverlay } from "@/components/workspace/SeasonalOverlay";
 import { SessionCompleteOverlay } from "@/components/workspace/SessionCompleteOverlay";
 import { ShareStreakDialog } from "@/components/workspace/ShareStreakDialog";
 import { SideNav } from "@/components/workspace/SideNav";
@@ -930,7 +931,17 @@ export function App() {
             onOpenProfileData={() => setProfileOpen(true)}
           />
 
-          {!onboardingOpen && <MotivationalCharacter />}
+          <SeasonalOverlay
+            enabled={store.state.profile.enableSeasonalEvents ?? true}
+          />
+
+          {!onboardingOpen && (
+            <MotivationalCharacter
+              enableSeasonalEvents={
+                store.state.profile.enableSeasonalEvents ?? true
+              }
+            />
+          )}
 
           <OnboardingTutorial
             open={onboardingOpen}

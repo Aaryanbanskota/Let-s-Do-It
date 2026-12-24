@@ -1,20 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 
+import {
+  getActiveSeasonalEvent,
+  REGULAR_CHARACTERS,
+  SEASONAL_EVENTS,
+} from "@/lib/seasonalEvents";
 import { cn } from "@/lib/utils";
-
-const CHARACTER_IMAGES = [
-  "/images/character/banana-character.png",
-  "/images/character/cheerful-dog.png",
-  "/images/character/chill-student.png",
-  "/images/character/coffee-character.png",
-  "/images/character/focused-student.png",
-  "/images/character/frog-character.png",
-  "/images/character/frog-warrior.png",
-  "/images/character/happy-bear-with-coffee.png",
-  "/images/character/serious-student.png",
-  "/images/character/study-girl.png",
-  "/images/character/sword-dog.png",
-];
 
 const MOTIVATIONAL_QUOTES = [
   "Work hard, you will get this.",
@@ -66,26 +57,50 @@ function saveRecentCharacter(src: string) {
   }
 }
 
-function pickRandomCharacter(fallbackLast: string | null): string {
+function pickRandomCharacter(
+  fallbackLast: string | null,
+  enableSeasonalEvents: boolean
+): { src: string; isSeasonal: boolean; eventId: ReturnType<typeof getActiveSeasonalEvent> } {
+  const activeEvent = enableSeasonalEvents ? getActiveSeasonalEvent() : null;
+  const eventChars = activeEvent ? SEASONAL_EVENTS[activeEvent].characters : [];
+
+  // When an event is active, favor event characters ~75% of the time
+  const useEventPool =
+    eventChars.length > 0 && Math.random() < 0.75;
+  const sourcePool = useEventPool ? eventChars : REGULAR_CHARACTERS;
+
   const recent = getRecentCharacters();
   const excluded = new Set(recent);
   if (fallbackLast) excluded.add(fallbackLast);
-  const pool = CHARACTER_IMAGES.filter((c) => !excluded.has(c));
-  const candidates = pool.length > 0 ? pool : CHARACTER_IMAGES;
+  const filtered = sourcePool.filter((c) => !excluded.has(c));
+  const candidates = filtered.length > 0 ? filtered : sourcePool;
   const chosen = candidates[Math.floor(Math.random() * candidates.length)];
   saveRecentCharacter(chosen);
-  return chosen;
+  return {
+    src: chosen,
+    isSeasonal: useEventPool,
+    eventId: activeEvent,
+  };
 }
 
-function pickRandomQuote(fallbackLast: string | null): string {
+function pickRandomQuote(
+  fallbackLast: string | null,
+  eventId: ReturnType<typeof getActiveSeasonalEvent>,
+  preferSeasonal: boolean
+): string {
   let storedLast: string | null = fallbackLast;
   try {
     storedLast = window.localStorage.getItem(LAST_QUOTE_KEY) ?? fallbackLast;
   } catch {
     // Ignore storage errors
   }
-  const pool = MOTIVATIONAL_QUOTES.filter((q) => q !== storedLast);
-  const candidates = pool.length > 0 ? pool : MOTIVATIONAL_QUOTES;
+  const eventQuotes = eventId ? SEASONAL_EVENTS[eventId].quotes : [];
+  const sourcePool =
+    preferSeasonal && eventQuotes.length > 0
+      ? eventQuotes
+      : MOTIVATIONAL_QUOTES;
+  const pool = sourcePool.filter((q) => q !== storedLast);
+  const candidates = pool.length > 0 ? pool : sourcePool;
   const chosen = candidates[Math.floor(Math.random() * candidates.length)];
   try {
     window.localStorage.setItem(LAST_QUOTE_KEY, chosen);
@@ -100,7 +115,13 @@ function computeReadingDurationMs(quote: string): number {
   return Math.max(4500, Math.min(9000, 2200 + quote.length * 65));
 }
 
-export function MotivationalCharacter() {
+interface MotivationalCharacterProps {
+  enableSeasonalEvents?: boolean;
+}
+
+export function MotivationalCharacter({
+  enableSeasonalEvents = true,
+}: MotivationalCharacterProps) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [appearance, setAppearance] = useState<Appearance | null>(null);
 
@@ -122,8 +143,16 @@ export function MotivationalCharacter() {
     const scheduleNext = (delayMs: number) => {
       const id = window.setTimeout(() => {
         if (cancelled) return;
-        const nextChar = pickRandomCharacter(lastCharRef.current);
-        const nextQuote = pickRandomQuote(lastQuoteRef.current);
+        const picked = pickRandomCharacter(
+          lastCharRef.current,
+          enableSeasonalEvents
+        );
+        const nextChar = picked.src;
+        const nextQuote = pickRandomQuote(
+          lastQuoteRef.current,
+          picked.eventId,
+          picked.isSeasonal
+        );
         lastCharRef.current = nextChar;
         lastQuoteRef.current = nextQuote;
 
@@ -183,7 +212,7 @@ export function MotivationalCharacter() {
     return () => {
       clearAllTimers();
     };
-  }, []);
+  }, [enableSeasonalEvents]);
 
   if (phase === "idle" || !appearance) {
     return null;

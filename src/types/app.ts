@@ -116,6 +116,7 @@ export interface UserProfile {
   shareCardMetrics?: ShareMetricId[];
   shareCardTheme?: ShareCardTheme;
   hasCompletedOnboarding?: boolean;
+  enableSeasonalEvents?: boolean;
 }
 
 export interface PenaltyRecord {

@@ -148,3 +148,27 @@
     overflow-x: clip;
     }
 }
+
+@keyframes seasonal-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+  }
+  50% {
+    transform: translate3d(18px, 50vh, 0);
+  }
+  100% {
+    transform: translate3d(-12px, 108vh, 0);
+  }
+}
+
+@keyframes seasonal-rise {
+  0% {
+    transform: translate3d(0, 108vh, 0);
+  }
+  50% {
+    transform: translate3d(-14px, 52vh, 0);
+  }
+  100% {
+    transform: translate3d(14px, -10vh, 0);
+  }
+}

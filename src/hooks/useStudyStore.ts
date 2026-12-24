@@ -81,6 +81,7 @@ function createEmptyState(): StoreState {
       shareCardMetrics: ["today", "totalTime", "streak", "subjects"],
       shareCardTheme: "dark",
       hasCompletedOnboarding: false,
+      enableSeasonalEvents: true,
     },
     penalty: {
       lastPenaltyMinutes: 0,

@@ -9,10 +9,12 @@ import {
   RotateCcw,
   Settings,
   Sliders,
+  Sparkles,
   Upload,
   UserCircle2,
   Video,
 } from "lucide-react";
+import { getActiveSeasonalEvent, SEASONAL_EVENTS } from "@/lib/seasonalEvents";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -740,6 +742,44 @@ export function ProfileDialog({
                     onCheckedChange={(v) => onUpdateProfile({ pauseOnBlur: v })}
                   />
                 </div>
+
+                {(() => {
+                  const activeEventId = getActiveSeasonalEvent();
+                  const activeMeta = activeEventId
+                    ? SEASONAL_EVENTS[activeEventId]
+                    : null;
+                  return (
+                    <div className="flex items-center justify-between rounded-xl border border-border/50 bg-muted/20 p-4">
+                      <div className="flex items-start gap-3">
+                        <Sparkles className="mt-0.5 size-4 text-muted-foreground" />
+                        <div className="flex flex-col gap-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Label htmlFor="pref-events">Seasonal Events</Label>
+                            {activeMeta && (
+                              <Badge
+                                variant="secondary"
+                                className="font-mono text-[10px]"
+                              >
+                                {activeMeta.label} · {activeMeta.windowLabel}
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            Show seasonal effects (Christmas snow, Dashain,
+                            Halloween) and special event study buddies.
+                          </p>
+                        </div>
+                      </div>
+                      <Switch
+                        id="pref-events"
+                        checked={profile.enableSeasonalEvents ?? true}
+                        onCheckedChange={(v) =>
+                          onUpdateProfile({ enableSeasonalEvents: v })
+                        }
+                      />
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </div>
