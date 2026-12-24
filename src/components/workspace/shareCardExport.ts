@@ -1,4 +1,5 @@
 import { formatDateKey, formatMinutesAsHoursMins } from "@/hooks/useStudyStore";
+import { ACHIEVEMENTS_CATALOG } from "@/lib/achievements";
 import type {
   ShareCardTheme,
   ShareMetricId,
@@ -76,6 +77,10 @@ export async function downloadShareCardPng(params: {
   const sortedSubjects = [...subjects]
     .sort((a, b) => b.minutesStudied - a.minutesStudied)
     .slice(0, 3);
+  const equippedBadges = (profile.equippedAchievements ?? [])
+    .map((id) => ACHIEVEMENTS_CATALOG.find((a) => a.id === id))
+    .filter((a): a is NonNullable<typeof a> => Boolean(a))
+    .slice(0, 6);
 
   const colsCount =
     statMetrics.length === 1
@@ -93,9 +98,10 @@ export async function downloadShareCardPng(params: {
   const bannerH = 144;
   const headerBioH = 152;
   const statRowH = 76;
+  const badgesRowH = equippedBadges.length > 0 ? 44 : 0;
   const subjectsRowH = showSubjects ? 68 : 0;
   const cardH =
-    10 + bannerH + headerBioH + statRows * statRowH + subjectsRowH;
+    10 + bannerH + headerBioH + statRows * statRowH + badgesRowH + subjectsRowH;
 
   const canvasW = (cardW + padOuter * 2) * scale;
   const canvasH = (cardH + padOuter * 2) * scale;
@@ -344,6 +350,39 @@ export async function downloadShareCardPng(params: {
     });
 
     cursorY += statRows * statRowH;
+  }
+
+  // Equipped Achievements Row
+  if (equippedBadges.length > 0) {
+    ctx.strokeStyle = dividerColor;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, cursorY);
+    ctx.lineTo(cx + cardW, cursorY);
+    ctx.stroke();
+
+    const loadedBadges = await Promise.all(
+      equippedBadges.map(async (ach) => ({
+        ach,
+        img: await loadImage(ach.iconSrc),
+      }))
+    );
+
+    const badgeGap = 8;
+    const badgeSize = 24;
+    const totalBadgesW =
+      loadedBadges.length * badgeSize + (loadedBadges.length - 1) * badgeGap;
+    let bxCursor = cx + (cardW - totalBadgesW) / 2;
+    const byCenter = cursorY + badgesRowH / 2 - badgeSize / 2;
+
+    loadedBadges.forEach(({ img }) => {
+      if (img) {
+        ctx.drawImage(img, bxCursor, byCenter, badgeSize, badgeSize);
+      }
+      bxCursor += badgeSize + badgeGap;
+    });
+
+    cursorY += badgesRowH;
   }
 
   // Subjects Studied Row

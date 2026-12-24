@@ -117,6 +117,8 @@ export interface UserProfile {
   shareCardTheme?: ShareCardTheme;
   hasCompletedOnboarding?: boolean;
   enableSeasonalEvents?: boolean;
+  redeemedAchievements?: string[];
+  equippedAchievements?: string[];
 }
 
 export interface PenaltyRecord {

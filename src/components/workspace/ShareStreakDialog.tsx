@@ -35,6 +35,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatMinutesAsHoursMins } from "@/hooks/useStudyStore";
+import { ACHIEVEMENTS_CATALOG } from "@/lib/achievements";
 import {
   encodeQrPayload,
   generateSessionToken,
@@ -162,6 +163,19 @@ export function ShareStreakDialog({
   const availableMetrics = SHARE_METRIC_CATALOG.filter(
     (m) => !activeMetrics.includes(m.id)
   );
+  const redeemedIds = new Set(profile.redeemedAchievements ?? []);
+  const redeemedAchievements = ACHIEVEMENTS_CATALOG.filter((a) =>
+    redeemedIds.has(a.id)
+  );
+  const equippedIds = profile.equippedAchievements ?? [];
+
+  const toggleEquippedAchievement = (id: string) => {
+    playTickSound(profile.playSound);
+    const next = equippedIds.includes(id)
+      ? equippedIds.filter((x) => x !== id)
+      : [...equippedIds, id].slice(0, 6);
+    onUpdateProfile({ equippedAchievements: next });
+  };
 
   const snapshot: ShareAnalyticsSnapshot = {
     todayMinutes: stats.todayMinutes,
@@ -970,6 +984,51 @@ export function ShareStreakDialog({
                           </div>
                         ))}
                       </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Achievements on Card Picker */}
+                <div className="flex flex-col gap-2.5 rounded-xl border bg-muted/20 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Achievements on Card
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {equippedIds.length} / 6 equipped
+                    </span>
+                  </div>
+                  {redeemedAchievements.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      Unlock &amp; open achievement chests while studying to
+                      display badges on your card!
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {redeemedAchievements.map((ach) => {
+                        const isEquipped = equippedIds.includes(ach.id);
+                        return (
+                          <button
+                            key={ach.id}
+                            type="button"
+                            onClick={() => toggleEquippedAchievement(ach.id)}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors",
+                              isEquipped
+                                ? "border-amber-400/60 bg-amber-500/15 text-foreground"
+                                : "border-border bg-background text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            <img
+                              src={ach.iconSrc}
+                              alt={ach.title}
+                              style={{ imageRendering: "pixelated" }}
+                              className="size-4 object-contain"
+                            />
+                            <span>{ach.title}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

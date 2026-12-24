@@ -1,6 +1,7 @@
 import { Flame } from "lucide-react";
 
 import { formatMinutesAsHoursMins } from "@/hooks/useStudyStore";
+import { ACHIEVEMENTS_CATALOG } from "@/lib/achievements";
 import { cn } from "@/lib/utils";
 import type {
   ShareCardTheme,
@@ -127,6 +128,11 @@ export function ShareProfileCard({
   const sortedSubjects = [...subjects]
     .sort((a, b) => b.minutesStudied - a.minutesStudied)
     .slice(0, 3);
+
+  const equippedBadges = (profile.equippedAchievements ?? [])
+    .map((id) => ACHIEVEMENTS_CATALOG.find((a) => a.id === id))
+    .filter((a): a is NonNullable<typeof a> => Boolean(a))
+    .slice(0, 6);
 
   const gridColsClass =
     statMetrics.length === 1
@@ -370,6 +376,37 @@ export function ShareProfileCard({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Equipped Achievements Strip */}
+      {equippedBadges.length > 0 && (
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-center gap-2 border-t px-4 py-2.5",
+            isLight ? "border-black/[0.07]" : "border-white/[0.08]"
+          )}
+        >
+          {equippedBadges.map((ach) => (
+            <div
+              key={ach.id}
+              title={`${ach.title} — ${ach.description}`}
+              className={cn(
+                "flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10.5px] font-medium",
+                isLight
+                  ? "border-black/10 bg-zinc-50 text-zinc-700"
+                  : "border-white/10 bg-white/[0.04] text-zinc-200"
+              )}
+            >
+              <img
+                src={ach.iconSrc}
+                alt={ach.title}
+                style={{ imageRendering: "pixelated" }}
+                className="size-4 object-contain"
+              />
+              <span>{ach.title}</span>
+            </div>
+          ))}
         </div>
       )}
 

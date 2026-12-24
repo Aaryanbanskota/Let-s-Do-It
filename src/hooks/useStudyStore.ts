@@ -82,6 +82,8 @@ function createEmptyState(): StoreState {
       shareCardTheme: "dark",
       hasCompletedOnboarding: false,
       enableSeasonalEvents: true,
+      redeemedAchievements: [],
+      equippedAchievements: [],
     },
     penalty: {
       lastPenaltyMinutes: 0,

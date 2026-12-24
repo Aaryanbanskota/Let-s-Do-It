@@ -20,6 +20,7 @@ import {
   SectionDocPage,
 } from "@/components/SectionDocPage";
 import { UpdateLogsPage } from "@/components/UpdateLogsPage";
+import { AchievementChestOverlay } from "@/components/workspace/AchievementChestOverlay";
 import { AnalyticsView } from "@/components/workspace/AnalyticsView";
 import { DashboardView } from "@/components/workspace/DashboardView";
 import { EngramView } from "@/components/workspace/EngramView";
@@ -48,6 +49,7 @@ import {
   playTickSound,
   setAmbientSound,
 } from "@/lib/sound";
+import { getUnlockedAchievements } from "@/lib/achievements";
 import {
   parseQrPayload,
   type QrConnectTarget,
@@ -219,6 +221,20 @@ export function App() {
     effectiveFullscreen &&
     !(store.state.profile.hasCompletedOnboarding ?? false);
   const customBg = store.state.profile.customBackground ?? null;
+
+  const unlockedAchievements = getUnlockedAchievements({
+    streak: store.stats.streak,
+    totalHoursSpent: store.stats.totalHoursSpent,
+    sessionsCount: store.state.sessions.length,
+  });
+  const redeemedSet = new Set(store.state.profile.redeemedAchievements ?? []);
+  const unredeemedAchievements = unlockedAchievements.filter(
+    (a) => !redeemedSet.has(a.id)
+  );
+  const pendingAchievement =
+    unredeemedAchievements.find((a) => a.giver === "developer") ??
+    unredeemedAchievements.find((a) => a.giver === "king") ??
+    null;
 
   const [pendingSession, setPendingSession] = useState<{
     minutes: number;
@@ -975,11 +991,37 @@ export function App() {
             activePage={activePage}
           />
 
-          {!onboardingOpen && (
+          {!onboardingOpen && !pendingAchievement && (
             <MotivationalCharacter
               enableSeasonalEvents={
                 store.state.profile.enableSeasonalEvents ?? true
               }
+            />
+          )}
+
+          {!onboardingOpen && (
+            <AchievementChestOverlay
+              pendingAchievement={pendingAchievement}
+              playSound={store.state.profile.playSound}
+              onRedeem={(achievementId, addToCard) => {
+                const prevRedeemed =
+                  store.state.profile.redeemedAchievements ?? [];
+                const nextRedeemed = prevRedeemed.includes(achievementId)
+                  ? prevRedeemed
+                  : [...prevRedeemed, achievementId];
+
+                const prevEquipped =
+                  store.state.profile.equippedAchievements ?? [];
+                const nextEquipped =
+                  addToCard && !prevEquipped.includes(achievementId)
+                    ? [...prevEquipped, achievementId].slice(0, 6)
+                    : prevEquipped;
+
+                store.updateProfile({
+                  redeemedAchievements: nextRedeemed,
+                  equippedAchievements: nextEquipped,
+                });
+              }}
             />
           )}
 
