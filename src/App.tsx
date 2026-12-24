@@ -941,6 +941,7 @@ export function App() {
 
           <SeasonalOverlay
             enabled={store.state.profile.enableSeasonalEvents ?? true}
+            activePage={activePage}
           />
 
           {!onboardingOpen && (

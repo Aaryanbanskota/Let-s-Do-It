@@ -4,8 +4,11 @@ import { Snowflake } from "lucide-react";
 import { getActiveSeasonalEvent, SEASONAL_EVENTS } from "@/lib/seasonalEvents";
 import { cn } from "@/lib/utils";
 
+import type { AppPage } from "@/types/app";
+
 interface SeasonalOverlayProps {
   enabled: boolean;
+  activePage?: AppPage;
 }
 
 interface ParticleConfig {
@@ -43,7 +46,7 @@ const PARTICLES: ParticleConfig[] = [
  * - Supports shaking snow off via button click, rapid mouse wiggle, or phone shake.
  * - Displays ambient corner decorations for the active event.
  */
-export function SeasonalOverlay({ enabled }: SeasonalOverlayProps) {
+export function SeasonalOverlay({ enabled, activePage }: SeasonalOverlayProps) {
   const activeEvent = enabled ? getActiveSeasonalEvent() : null;
   const isChristmas = activeEvent === "christmas";
   const isHalloween = activeEvent === "halloween";
@@ -53,6 +56,7 @@ export function SeasonalOverlay({ enabled }: SeasonalOverlayProps) {
   const [isShaking, setIsShaking] = useState(false);
 
   const lastShakeAtRef = useRef(0);
+  const prevPageRef = useRef<AppPage | undefined>(activePage);
   const mouseTrackRef = useRef<{
     lastX: number;
     lastDir: number;
@@ -62,7 +66,7 @@ export function SeasonalOverlay({ enabled }: SeasonalOverlayProps) {
 
   const triggerShake = useCallback(() => {
     const now = Date.now();
-    if (now - lastShakeAtRef.current < 900) return;
+    if (now - lastShakeAtRef.current < 850) return;
     lastShakeAtRef.current = now;
 
     setIsShaking(true);
@@ -72,8 +76,34 @@ export function SeasonalOverlay({ enabled }: SeasonalOverlayProps) {
       setSnowLevel(0);
       setIsShaking(false);
       document.documentElement.removeAttribute("data-snow-shaking");
-    }, 550);
+    }, 750);
   }, []);
+
+  // Automatically shake snow off when switching workspace tabs or returning to browser tab
+  useEffect(() => {
+    if (!isChristmas) {
+      prevPageRef.current = activePage;
+      return;
+    }
+    if (prevPageRef.current !== activePage) {
+      prevPageRef.current = activePage;
+      if (snowLevel > 0.05) {
+        triggerShake();
+      }
+    }
+  }, [activePage, isChristmas, snowLevel, triggerShake]);
+
+  useEffect(() => {
+    if (!isChristmas) return;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible" && snowLevel > 0.05) {
+        triggerShake();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, [isChristmas, snowLevel, triggerShake]);
 
   // Sync snow CSS variables to <html> during Christmas
   useEffect(() => {
@@ -221,11 +251,11 @@ export function SeasonalOverlay({ enabled }: SeasonalOverlayProps) {
           aria-hidden="true"
           style={{
             transform: isShaking
-              ? "translate3d(0, 100%, 0)"
-              : `translate3d(0, ${Math.round((1 - snowLevel) * 100)}%, 0)`,
+              ? "translate3d(0, 100%, 0) scaleY(0.6)"
+              : `translate3d(0, ${Math.round((1 - snowLevel) * 100)}%, 0) scaleY(1)`,
             opacity: isShaking ? 0 : Math.min(0.95, snowLevel * 1.15),
           }}
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-14 transition-all duration-1000 ease-out sm:h-20 lg:h-24"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-14 origin-bottom transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-20 lg:h-24"
         >
           <svg
             viewBox="0 0 1440 120"
@@ -243,6 +273,28 @@ export function SeasonalOverlay({ enabled }: SeasonalOverlayProps) {
               fill="rgba(248, 250, 252, 0.86)"
             />
           </svg>
+        </div>
+      )}
+
+      {/* U-shaped falling snow cascade burst when shaken */}
+      {isChristmas && isShaking && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-25 overflow-hidden"
+        >
+          {PARTICLES.slice(0, 12).map((p, idx) => (
+            <span
+              key={`shake-${idx}`}
+              style={{
+                left: p.left,
+                top: `${12 + (idx % 3) * 14}%`,
+                width: `${p.size + 2}px`,
+                height: `${p.size + 2}px`,
+                animation: `snow-drop-u 0.72s cubic-bezier(0.22, 1, 0.36, 1) ${idx * 25}ms forwards`,
+              }}
+              className="absolute rounded-full bg-white/90 shadow-[0_0_6px_rgba(255,255,255,0.5)]"
+            />
+          ))}
         </div>
       )}
 
