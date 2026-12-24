@@ -252,7 +252,13 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: "day-night",
     question: "How does the Day and Night background adaptation work?",
     answer:
-      "Let's Do It reads your local clock automatically. From 06:00 to 17:59 it enters Day Mode with crisp daylight visuals; from 18:00 to 05:59 it shifts into Night Mode for late-evening focus. You can also preview either mode from the top bar.",
+      "We used to have day and night adaptation, but because of some problems, we only have night-only mode right now. You can still upload or select custom daylight/night backgrounds in Profile → Themes & Background, and switch between Light and Dark themes on your Shareable Study Card.",
+  },
+  {
+    id: "qr-sync",
+    question: "How do I move my profile to another device without an account?",
+    answer:
+      "Click Share → QR icon to generate a token-protected Peer-to-Peer QR code. Scan it with your phone's camera or from Profile → Import Profile. Both devices confirm with mutual Accept/Reject prompts before transferring your data directly via WebRTC—no database required.",
   },
   {
     id: "different-from-notion",
@@ -270,6 +276,6 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: "what-next",
     question: "What is live right now and what comes next?",
     answer:
-      "Right now you are experiencing the Day/Night adaptive landing environment and our mandatory Fullscreen Gatekeeper. Next, we are rolling out the live study block timer, discipline ledger, and identity streak tracker.",
+      "Everything is live: Fullscreen Focus Mode (Pomodoro, Countdown, Stopwatch), Interactive Calendar, Analytics & Heatmaps, Subjects & Topics, Exam Planner, Engram Spaced Repetition, Quick Notes & To-Do Notch, Shareable Study Cards with drag-and-drop metrics, P2P QR Profile Sync, Interactive Onboarding, Pixel Study Buddies, and Seasonal Events.",
   },
 ];

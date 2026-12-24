@@ -36,8 +36,9 @@ Most productivity apps reward you for organizing—folders, tags, color-coded te
 
 - **Fullscreen Lock-In**: Optional strict fullscreen enforcement pauses active timers on exit and logs a proportional make-up debt penalty.
 - **Tab-Blur Guard**: Detects `window.blur` (such as switching windows) while a timer is running and pauses automatically.
-- **Zero-Flash Dark Experience**: Launches with an instant dark preloader that waits for fonts and background assets before revealing the workspace.
-- **Local-First & Private**: Zero accounts required. Everything lives in your browser's `localStorage` with instant `.json` backup export and import across devices.
+- **Zero-Flash Dark Experience (Night-Only Mode)**: We used to have Day/Night adaptation, but right now the app runs in Night-Only Mode with an instant dark preloader that waits for fonts and background assets before revealing the workspace.
+- **Database-Free P2P QR Sync**: Transfer your entire profile and study history between devices across any network or region over WebRTC (`peerjs`), protected by a one-time 128-bit QR token and mutual Accept/Reject approval prompts.
+- **Local-First & Private**: Zero accounts required. Everything lives in your browser's `localStorage` with instant `.json` backup export/import and P2P QR sync.
 
 ---
 
@@ -49,6 +50,8 @@ Most productivity apps reward you for organizing—folders, tags, color-coded te
 | **Interactive Calendar** | Monthly calendar view with daily logged minutes, click-to-log hours/minutes, study type selector, inline subject creation, and past-day protection. |
 | **Focus Mode** | Spacious timer stage with Stopwatch, Countdown, and one-click Pomodoro presets (`25/5`, `50/10`, `90/20`), automatic break transitions, live browser tab timer (`Focus [MM:SS]`), and post-session 1–5 focus quality rating. |
 | **Shareable Study Card** | Customize a **Dark** or **Light** Study Profile Card with your own avatar, banner, name, and bio. Drag and drop live **read-only** analytics (`Today`, `Total Studied`, `Day Streak`, `Daily Avg`, `Daily Target`, `Sessions`, `Subjects Studied`) and export as a crisp 2x PNG. |
+| **P2P QR Profile Sync** | Tap **Share → QR** to generate a token-protected QR code (`${origin}/import?peer=...&token=...`). Scan with your phone's default camera or **Profile → Import Profile** (`jsqr`). Both devices confirm with mutual Accept/Reject prompts (showing device name & location) before syncing over WebRTC. |
+| **Seasonal Events & Snow** | Automatic **Christmas** (`Dec 15 – Jan 2`), **Dashain** (Lunar Ashwin), and **Halloween** (`Oct 25 – Nov 3`) events with falling snow that settles on round icons and collects at the bottom, shake-to-clear (button, mouse wiggle, phone shake, or tab switch), hidden corner decoration Easter eggs, and a Settings toggle. |
 | **Pixel Study Buddies** | Preloaded pixel-art characters appear in the workspace on refresh and at rare intervals with motivational study quotes in a pixel speech bubble. |
 | **Analytics** | Total hours, daily average, weekly growth, streak counter, Monthly Trends chart, and Annual Activity heatmap. |
 | **Subjects & Topics** | Create subjects with custom weekly hour targets, nested topics, and one-click Study launch. |
@@ -73,6 +76,7 @@ Most productivity apps reward you for organizing—folders, tags, color-coded te
 | `/subjects` | Subject list, topics & weekly goal progress |
 | `/examplan` | Exam planning & deadline pace tracker |
 | `/engram` | Engram spaced-repetition tracker |
+| `/import` | Direct P2P QR login & profile import handler |
 | `/docs` | Sticky-sidebar Documentation with live search |
 | `/how-to-use`, `/privacy`, `/terms`, `/updatelogs` | Dedicated guide, legal, and changelog pages |
 
@@ -136,8 +140,8 @@ npm run dev
 │   ├── components/
 │   │   ├── ui/              # Reusable shadcn/ui & Base UI primitives
 │   │   ├── workspace/       # Dashboard, Focus, Analytics, Subjects, Exam Plan, Engram,
-│   │   │                    # ShareProfileCard, ShareStreakDialog, OnboardingTutorial,
-│   │   │                    # MotivationalCharacter, ProfileDialog
+│   │   │                    # ShareProfileCard, ShareStreakDialog, P2PLoginModal, QrScannerBox,
+│   │   │                    # OnboardingTutorial, MotivationalCharacter, SeasonalOverlay, ProfileDialog
 │   │   ├── LandingPage.tsx  # Animated landing experience
 │   │   ├── Navbar.tsx       # Responsive top navigation bar
 │   │   ├── FullscreenGate.tsx
@@ -147,7 +151,7 @@ npm run dev
 │   │   └── NotFoundPage.tsx
 │   ├── data/                # Landing page copy & research references
 │   ├── hooks/               # useStudyStore, useFocusTimer, useFullscreenGuard, useTimeOfDay
-│   ├── lib/                 # Web Audio sound synthesis & utilities
+│   ├── lib/                 # Web Audio sound synthesis, seasonalEvents, p2pProfileSync & utils
 │   ├── types/               # TypeScript domain models
 │   └── App.tsx              # Root router, preloader dismissal, shortcuts & workspace shell
 ├── index.html               # Dark preloader & root mount

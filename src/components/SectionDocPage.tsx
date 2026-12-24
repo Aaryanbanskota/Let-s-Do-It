@@ -325,7 +325,7 @@ export function SectionDocPage({
             </h2>
             <p className="mt-3 text-base leading-relaxed text-muted-foreground">
               Fullscreen Lock-In, Execution-First Tracking, Identity Streaks, and
-              Day/Night Sync.
+              Night-Only Mode &amp; Custom Backgrounds.
             </p>
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
               {filteredPillars.map((p) => (

@@ -11,6 +11,17 @@ interface UpdateLogsPageProps {
 
 const CHANGELOG = [
   {
+    version: "v1.6.0",
+    date: "Dec 24, 2026",
+    title: "Peer-to-Peer QR Profile Sync & Seasonal Events",
+    items: [
+      "Added database-free Peer-to-Peer QR Profile Sync via WebRTC: press Share → QR icon on one device and scan with your phone camera (/import) or Profile → Import Profile on another.",
+      "Added mutual-consent two-way security: 128-bit one-time QR session token, device name & location approval prompt on the sharing device, and standalone P2PLoginModal confirmation with the full Profile Card on the receiving device.",
+      "Added Christmas (Dec 15 – Jan 2), Dashain (Lunar Ashwin), and Halloween (Oct 25 – Nov 3) seasonal events with falling snow that drifts onto round icons and collects at the bottom, shake-to-clear (button, mouse wiggle, phone shake, or tab switch), hidden corner decoration Easter eggs, and a Settings toggle under Profile → Preferences.",
+      "Updated Landing Page & Docs to clarify Night-Only Mode right now (replacing legacy Day/Night auto-switching).",
+    ],
+  },
+  {
     version: "v1.5.0",
     date: "Dec 24, 2026",
     title: "Shareable Study Card, Interactive Onboarding & Pixel Study Buddies",

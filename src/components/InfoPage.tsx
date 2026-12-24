@@ -42,8 +42,12 @@ const INFO_CONTENT: Record<
         body: "Start a Pomodoro (25/5, 50/10, 90/20), Countdown, or Stopwatch block in /focusmode or /dashboard. When a block finishes, rate your focus (1–5) and record it. You can also click Today or any future date on the calendar to log study hours and daily notes.",
       },
       {
-        heading: "4. Share Your Study Card, Plan Exams & Run Engram",
-        body: "Click Share to customize a Light or Dark Study Card with your avatar, banner, editable bio, and drag-and-drop read-only analytics, then export it as a PNG. Use /plan for exam deadlines and /engram for spaced-repetition cycles.",
+        heading: "4. Share Study Card & P2P QR Sync",
+        body: "Click Share to customize a Light or Dark Study Card with your avatar, banner, editable bio, and drag-and-drop read-only analytics, then export it as a PNG. Tap the QR icon to transfer your full profile peer-to-peer to another device (scan with your phone camera or Profile → Import Profile) with two-way device approval.",
+      },
+      {
+        heading: "5. Plan Exams, Engram & Seasonal Events",
+        body: "Use /plan for exam deadlines and /engram for spaced-repetition cycles. Enjoy Christmas, Dashain, and Halloween seasonal effects and study buddies—or toggle them anytime under Profile → Preferences.",
       },
     ],
   },
@@ -60,6 +64,10 @@ const INFO_CONTENT: Record<
       {
         heading: "Device Backups (.json)",
         body: "From Profile → Data & Backup, you can export a complete .json backup file of your workspace at any time and import it on another laptop or browser.",
+      },
+      {
+        heading: "Peer-to-Peer QR Transfer",
+        body: "When you use Share → QR or Import Profile, your workspace data is transferred directly between your two devices over an encrypted WebRTC DataChannel protected by a one-time 128-bit session token and mutual Accept/Reject prompts—without storing your data in any database.",
       },
       {
         heading: "Audio & Media Permissions",

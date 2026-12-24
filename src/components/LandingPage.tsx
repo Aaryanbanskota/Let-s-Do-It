@@ -361,22 +361,26 @@ export function LandingPage({
                 <img
                   src="/images/background-images/bg-day.jpg"
                   alt="Daytime city street focus environment"
-                  className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+                  className="h-full w-full object-cover opacity-75 transition-transform duration-700 hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between text-white">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+                <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-2 text-white">
                   <div>
                     <p className="font-mono text-xs uppercase tracking-widest text-white/75">
-                      06:00 — 17:59
+                      Legacy Day Theme
                     </p>
                     <h3 className="font-heading text-2xl">Daylight Clarity</h3>
                   </div>
-                  <Badge className="bg-white text-slate-950">Active by Day</Badge>
+                  <Badge variant="outline" className="border-white/30 bg-black/50 text-white">
+                    Night-Only Right Now
+                  </Badge>
                 </div>
               </div>
               <CardContent className="p-5 text-sm text-muted-foreground">
-                Crisp daylight contrast built for morning lectures, library
-                sprints, and high-energy execution blocks.
+                We used to have day and night adaptation, but because of some
+                problems, we only have night-only mode right now. You can still
+                pick any custom background or generate Light &amp; Dark Share
+                Cards anytime.
               </CardContent>
             </Card>
 
@@ -388,19 +392,20 @@ export function LandingPage({
                   className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-                <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between text-white">
+                <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-2 text-white">
                   <div>
                     <p className="font-mono text-xs uppercase tracking-widest text-white/75">
-                      18:00 — 05:59
+                      Always Active
                     </p>
                     <h3 className="font-heading text-2xl">Nocturnal Lock-In</h3>
                   </div>
-                  <Badge variant="secondary">Active by Night</Badge>
+                  <Badge variant="secondary">Night-Only Mode</Badge>
                 </div>
               </div>
               <CardContent className="p-5 text-sm text-muted-foreground">
                 Low-glare nocturnal surfaces that protect your eyes and keep your
-                headspace quiet when the rest of the world clocks out.
+                headspace quiet—paired with seasonal atmosphere, pixel study
+                buddies, and zero-flash dark loading.
               </CardContent>
             </Card>
           </div>
