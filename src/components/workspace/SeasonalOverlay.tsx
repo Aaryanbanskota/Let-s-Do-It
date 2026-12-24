@@ -46,6 +46,41 @@ const PARTICLES: ParticleConfig[] = [
  * - Supports shaking snow off via button click, rapid mouse wiggle, or phone shake.
  * - Displays ambient corner decorations for the active event.
  */
+const EASTER_EGG_MESSAGES: Record<string, string[]> = {
+  "christmas-snowman": [
+    "*brrr!* Don't mind me, just chilling while you study!",
+    "You found me! +100 cozy focus energy.",
+    "Psst... stay hydrated and keep your streak alive!",
+    "Shake the screen if I get too buried in snow!",
+  ],
+  "christmas-tree": [
+    "You found a hidden gift: Unstoppable Focus!",
+    "Under the tree: pure discipline—no wrapping needed.",
+    "May your goals shine brighter than these lights!",
+    "Secret Santa says: Finish one more Pomodoro!",
+  ],
+  "dashain-celebration": [
+    "Happy Dashain! Wishing you strength and top marks.",
+    "You found the festive blessing—keep shining!",
+  ],
+  "halloween-pumpkin": [
+    "Boo! Just kidding—procrastination is scarier.",
+    "Hidden treat unlocked: zero distractions!",
+  ],
+  "halloween-skull": [
+    "Focus till the bones rattle! You've got this.",
+    "A secret skull winked at your study streak.",
+  ],
+};
+
+function getDecoEggKey(src: string): string {
+  if (src.includes("snowman")) return "christmas-snowman";
+  if (src.includes("tree")) return "christmas-tree";
+  if (src.includes("dashain")) return "dashain-celebration";
+  if (src.includes("pumpkin")) return "halloween-pumpkin";
+  return "halloween-skull";
+}
+
 export function SeasonalOverlay({ enabled, activePage }: SeasonalOverlayProps) {
   const activeEvent = enabled ? getActiveSeasonalEvent() : null;
   const isChristmas = activeEvent === "christmas";
@@ -54,7 +89,13 @@ export function SeasonalOverlay({ enabled, activePage }: SeasonalOverlayProps) {
 
   const [snowLevel, setSnowLevel] = useState(0); // 0 to 1
   const [isShaking, setIsShaking] = useState(false);
+  const [eggBubble, setEggBubble] = useState<{
+    key: string;
+    text: string;
+  } | null>(null);
+  const [poppedSlot, setPoppedSlot] = useState<string | null>(null);
 
+  const eggTimerRef = useRef<number | null>(null);
   const lastShakeAtRef = useRef(0);
   const prevPageRef = useRef<AppPage | undefined>(activePage);
   const mouseTrackRef = useRef<{
@@ -104,6 +145,36 @@ export function SeasonalOverlay({ enabled, activePage }: SeasonalOverlayProps) {
     return () =>
       document.removeEventListener("visibilitychange", onVisibilityChange);
   }, [isChristmas, snowLevel, triggerShake]);
+
+  const triggerEasterEgg = useCallback((src: string, slot: string) => {
+    const key = getDecoEggKey(src);
+    const pool = EASTER_EGG_MESSAGES[key] ?? [
+      "You found a hidden study surprise!",
+    ];
+    const text = pool[Math.floor(Math.random() * pool.length)];
+
+    setPoppedSlot(slot);
+    setEggBubble({ key: `${slot}-${Date.now()}`, text });
+
+    window.setTimeout(() => {
+      setPoppedSlot((prev) => (prev === slot ? null : prev));
+    }, 620);
+
+    if (eggTimerRef.current !== null) {
+      window.clearTimeout(eggTimerRef.current);
+    }
+    eggTimerRef.current = window.setTimeout(() => {
+      setEggBubble(null);
+    }, 4000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (eggTimerRef.current !== null) {
+        window.clearTimeout(eggTimerRef.current);
+      }
+    };
+  }, []);
 
   // Sync snow CSS variables to <html> during Christmas
   useEffect(() => {
@@ -298,28 +369,61 @@ export function SeasonalOverlay({ enabled, activePage }: SeasonalOverlayProps) {
         </div>
       )}
 
-      {/* Corner Decorations (bottom-right, non-blocking) */}
+      {/* Corner Decorations (bottom-right, with hidden click Easter egg) */}
       {(primaryDeco || innerDeco) && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed right-2 bottom-16 z-10 flex items-end gap-1 select-none sm:right-4 sm:bottom-0 sm:gap-2"
-        >
-          {innerDeco && (
-            <img
-              src={innerDeco.src}
-              alt={innerDeco.alt}
-              style={{ imageRendering: "pixelated" }}
-              className="hidden h-16 w-auto object-contain opacity-90 drop-shadow-[0_10px_20px_rgba(0,0,0,0.45)] sm:block sm:h-20 lg:h-24"
-            />
+        <div className="pointer-events-none fixed right-2 bottom-16 z-20 flex flex-col items-end gap-1.5 select-none sm:right-4 sm:bottom-0">
+          {/* Hidden Easter Egg Bubble */}
+          {eggBubble && (
+            <div
+              key={eggBubble.key}
+              className="animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 relative mr-1 max-w-[220px] border-2 border-white/25 bg-[#111114]/95 px-3 py-2 font-mono text-[11px] leading-relaxed text-zinc-100 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.75)] backdrop-blur-md duration-200 sm:max-w-[250px] sm:text-xs"
+            >
+              <p className="text-white/95">{eggBubble.text}</p>
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-2 right-6 h-2 w-2 border-r-2 border-b-2 border-white/25 bg-[#111114]"
+              />
+            </div>
           )}
-          {primaryDeco && (
-            <img
-              src={primaryDeco.src}
-              alt={primaryDeco.alt}
-              style={{ imageRendering: "pixelated" }}
-              className="h-16 w-auto object-contain opacity-95 drop-shadow-[0_12px_24px_rgba(0,0,0,0.5)] sm:h-28 lg:h-36"
-            />
-          )}
+
+          <div className="flex items-end gap-1 sm:gap-2">
+            {innerDeco && (
+              <button
+                type="button"
+                onClick={() => triggerEasterEgg(innerDeco.src, "inner")}
+                aria-label={innerDeco.alt}
+                className={cn(
+                  "pointer-events-auto cursor-default border-0 bg-transparent p-0 focus:outline-none",
+                  poppedSlot === "inner" && "animate-deco-pop"
+                )}
+              >
+                <img
+                  src={innerDeco.src}
+                  alt={innerDeco.alt}
+                  style={{ imageRendering: "pixelated" }}
+                  className="hidden h-16 w-auto object-contain opacity-90 drop-shadow-[0_10px_20px_rgba(0,0,0,0.45)] transition-transform duration-300 hover:scale-105 sm:block sm:h-20 lg:h-24"
+                />
+              </button>
+            )}
+            {primaryDeco && (
+              <button
+                type="button"
+                onClick={() => triggerEasterEgg(primaryDeco.src, "primary")}
+                aria-label={primaryDeco.alt}
+                className={cn(
+                  "pointer-events-auto cursor-default border-0 bg-transparent p-0 focus:outline-none",
+                  poppedSlot === "primary" && "animate-deco-pop"
+                )}
+              >
+                <img
+                  src={primaryDeco.src}
+                  alt={primaryDeco.alt}
+                  style={{ imageRendering: "pixelated" }}
+                  className="h-16 w-auto object-contain opacity-95 drop-shadow-[0_12px_24px_rgba(0,0,0,0.5)] transition-transform duration-300 hover:scale-105 sm:h-28 lg:h-36"
+                />
+              </button>
+            )}
+          </div>
         </div>
       )}
 

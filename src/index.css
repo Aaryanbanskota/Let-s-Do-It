@@ -248,3 +248,15 @@ html[data-snow-shaking="true"] [data-snow-round]::after {
 html[data-snow-shaking="true"] [data-snow-shake-box] {
   animation: snow-shake-wiggle 0.45s ease-in-out;
 }
+
+@keyframes deco-easter-pop {
+  0% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.12) translateY(-6px) rotate(-4deg); }
+  55% { transform: scale(1.06) translateY(-2px) rotate(4deg); }
+  80% { transform: scale(1.02) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.animate-deco-pop {
+  animation: deco-easter-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
