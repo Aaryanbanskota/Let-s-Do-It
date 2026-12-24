@@ -25,6 +25,6 @@ export function useTimeOfDay() {
     preference,
     setPreference: (_pref: TimePreference) => {},
     cyclePreference: () => {},
-    backgroundImage: "/images/bg-night.jpg",
+    backgroundImage: "/images/background-images/bg-night.jpg",
   };
 }

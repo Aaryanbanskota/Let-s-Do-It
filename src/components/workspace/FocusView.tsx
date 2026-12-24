@@ -69,10 +69,10 @@ export function FocusView({
     "General Focus";
 
   return (
-    <div className="flex min-h-full w-full flex-col items-center justify-center gap-8 px-4 py-4 sm:gap-12 sm:px-6 lg:h-full [@media(max-height:500px)]:gap-4">
-      {/* Top Minimal Mode Pills (Matching Reference) */}
-      <div className="flex flex-col items-center gap-3">
-        <div className="flex items-center gap-2">
+    <div className="flex min-h-full w-full flex-col items-center justify-between gap-10 px-4 pt-6 pb-8 sm:gap-14 sm:px-8 sm:pt-10 sm:pb-12 lg:h-full [@media(max-height:500px)]:gap-4 [@media(max-height:500px)]:py-3">
+      {/* Top Minimal Mode Pills */}
+      <div className="flex flex-col items-center gap-3.5">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
           {(["pomodoro", "countdown", "stopwatch"] as TimerMode[]).map((m) => (
             <button
               key={m}
@@ -82,16 +82,16 @@ export function FocusView({
                 timer.switchMode(m);
               }}
               className={cn(
-                "flex items-center gap-2 rounded-lg px-4 py-2 text-xs capitalize transition-all duration-200",
+                "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs capitalize transition-all duration-200 sm:px-5 sm:py-2.5 sm:text-sm",
                 timer.timerMode === m
-                  ? "border border-white/10 bg-white/10 font-medium text-white backdrop-blur-md"
-                  : "text-white/50 hover:text-white/85"
+                  ? "border border-white/15 bg-white/12 font-medium text-white shadow-sm backdrop-blur-md"
+                  : "text-white/55 hover:bg-white/5 hover:text-white/90"
               )}
             >
               {m === "stopwatch" ? (
-                <Timer className="size-3.5" />
+                <Timer className="size-4" />
               ) : (
-                <Clock className="size-3.5" />
+                <Clock className="size-4" />
               )}
               {m}
             </button>
@@ -99,7 +99,7 @@ export function FocusView({
         </div>
 
         {timer.timerMode === "pomodoro" && !timer.isBreak && !timer.isRunning && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
             {PRESETS.map((p) => {
               const active =
                 timer.pomodoroMinutes === p.focus &&
@@ -113,10 +113,10 @@ export function FocusView({
                     timer.applyDeepWorkPreset(p.focus, p.brk);
                   }}
                   className={cn(
-                    "rounded-full px-3 py-1 font-mono text-[11px] transition-colors",
+                    "rounded-full px-3.5 py-1.5 font-mono text-xs transition-colors sm:px-4",
                     active
-                      ? "bg-white/15 text-white"
-                      : "text-white/40 hover:text-white/80"
+                      ? "bg-white/15 font-medium text-white"
+                      : "text-white/45 hover:bg-white/5 hover:text-white/85"
                   )}
                 >
                   {p.label}
@@ -127,21 +127,21 @@ export function FocusView({
         )}
       </div>
 
-      {/* Centered Hero Clock + FOCUS MODE Label */}
-      <div className="flex flex-col items-center gap-3">
+      {/* Centered Hero Clock + FOCUS MODE Label (pushed down with generous space) */}
+      <div className="my-auto flex flex-col items-center gap-4 py-4 sm:gap-5 sm:py-6">
         <div
           className={cn(
-            "text-6xl font-bold tracking-tight text-white tabular-nums sm:text-7xl lg:text-[5.5rem] [@media(max-height:500px)]:text-5xl",
+            "text-7xl leading-none font-bold tracking-tight text-white tabular-nums sm:text-8xl lg:text-[7.5rem] xl:text-[8.5rem] [@media(max-height:500px)]:text-5xl",
             clockFontClass,
             timer.isBreak && "text-emerald-400"
           )}
         >
           {timer.formattedClock}
         </div>
-        <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.35em] text-white/55">
+        <span className="flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.4em] text-white/60 sm:text-sm">
           {timer.isBreak ? (
             <>
-              <Coffee className="size-3.5 text-emerald-400" />
+              <Coffee className="size-4 text-emerald-400" />
               Break Mode
             </>
           ) : (
@@ -150,26 +150,26 @@ export function FocusView({
         </span>
       </div>
 
-      {/* Minimal Pause / Play & Finish Icons + Subtle Duration / Subject Controls */}
-      <div className="flex flex-col items-center gap-6">
-        <div className="flex items-center gap-7">
+      {/* Play/Pause & Finish Controls + Duration / Subject Controls */}
+      <div className="flex flex-col items-center gap-7 sm:gap-8">
+        <div className="flex items-center gap-6 sm:gap-8">
           {!timer.isRunning ? (
             <button
               type="button"
               onClick={timer.start}
               aria-label="Start focus"
-              className="rounded-xl p-2.5 text-white/80 transition-all hover:scale-110 hover:text-white"
+              className="flex size-14 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-white/15 sm:size-16"
             >
-              <Play className="size-6" />
+              <Play className="size-6 sm:size-7" />
             </button>
           ) : (
             <button
               type="button"
               onClick={timer.pause}
               aria-label="Pause focus"
-              className="rounded-xl p-2.5 text-white/80 transition-all hover:scale-110 hover:text-white"
+              className="flex size-14 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-white/15 sm:size-16"
             >
-              <Pause className="size-6" />
+              <Pause className="size-6 sm:size-7" />
             </button>
           )}
           <button
@@ -177,14 +177,14 @@ export function FocusView({
             onClick={timer.isBreak ? timer.skipBreak : timer.finish}
             aria-label={timer.isBreak ? "Skip break" : "Finish focus"}
             title={timer.isBreak ? "Skip Break" : "Finish Session"}
-            className="rounded-xl p-2.5 text-white/80 transition-all hover:scale-110 hover:text-white"
+            className="flex size-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-white/80 backdrop-blur-md transition-all hover:scale-105 hover:bg-white/10 hover:text-white sm:size-14"
           >
-            <Square className="size-5" />
+            <Square className="size-5 sm:size-6" />
           </button>
         </div>
 
         {!timer.isRunning && (
-          <div className="flex flex-wrap items-center justify-center gap-3 opacity-80 transition-opacity hover:opacity-100">
+          <div className="flex flex-wrap items-center justify-center gap-3.5 sm:gap-4">
             {timer.timerMode !== "stopwatch" && !timer.isBreak && (
               <NumericStepper
                 value={
@@ -200,8 +200,8 @@ export function FocusView({
                   playTickSound(playSound);
                   timer.updateCustomMinutes(val);
                 }}
-                className="h-8 border-white/10 bg-white/5 backdrop-blur-sm"
-                inputClassName="text-xs text-white"
+                className="h-10 border-white/15 bg-white/8 backdrop-blur-md sm:h-11"
+                inputClassName="text-sm text-white"
               />
             )}
 
@@ -212,19 +212,19 @@ export function FocusView({
                   playTickSound(playSound);
                   setSubjectMenuOpen((o) => !o);
                 }}
-                className="flex h-8 min-w-44 items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-3 text-xs text-white/85 backdrop-blur-sm transition-colors hover:bg-white/10"
+                className="flex h-10 min-w-48 items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/8 px-4 text-xs text-white/90 backdrop-blur-md transition-colors hover:bg-white/12 sm:h-11 sm:min-w-52 sm:text-sm"
               >
-                <span>{activeSubjectLabel}</span>
+                <span className="truncate">{activeSubjectLabel}</span>
                 <ChevronDown
                   className={cn(
-                    "size-3.5 text-white/50 transition-transform duration-200",
+                    "size-4 shrink-0 text-white/55 transition-transform duration-200",
                     subjectMenuOpen && "rotate-180"
                   )}
                 />
               </button>
 
               {subjectMenuOpen && (
-                <div className="animate-in fade-in-0 zoom-in-95 absolute bottom-10 left-0 z-30 w-52 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-xl backdrop-blur-xl duration-150">
+                <div className="animate-in fade-in-0 zoom-in-95 absolute bottom-12 left-0 z-30 w-56 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-xl backdrop-blur-xl duration-150">
                   <button
                     type="button"
                     onClick={() => {
@@ -232,11 +232,11 @@ export function FocusView({
                       timer.setSelectedSubjectId(null);
                       setSubjectMenuOpen(false);
                     }}
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-white transition-colors hover:bg-white/10"
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-white transition-colors hover:bg-white/10 sm:text-sm"
                   >
                     <span>General Focus</span>
                     {timer.selectedSubjectId === null && (
-                      <Check className="size-3.5 text-primary" />
+                      <Check className="size-4 text-primary" />
                     )}
                   </button>
                   {subjects.map((s) => (
@@ -248,11 +248,11 @@ export function FocusView({
                         timer.setSelectedSubjectId(s.id);
                         setSubjectMenuOpen(false);
                       }}
-                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-white transition-colors hover:bg-white/10"
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-white transition-colors hover:bg-white/10 sm:text-sm"
                     >
-                      <span>{s.name}</span>
+                      <span className="truncate">{s.name}</span>
                       {timer.selectedSubjectId === s.id && (
-                        <Check className="size-3.5 text-primary" />
+                        <Check className="size-4 shrink-0 text-primary" />
                       )}
                     </button>
                   ))}

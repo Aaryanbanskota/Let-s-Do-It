@@ -26,6 +26,7 @@ import { EngramView } from "@/components/workspace/EngramView";
 import { ExamPlanView } from "@/components/workspace/ExamPlanView";
 import { FloatingWorkspaceTool } from "@/components/workspace/FloatingWorkspaceTool";
 import { FocusView } from "@/components/workspace/FocusView";
+import { MotivationalCharacter } from "@/components/workspace/MotivationalCharacter";
 import { ProfileDialog } from "@/components/workspace/ProfileDialog";
 import { SessionCompleteOverlay } from "@/components/workspace/SessionCompleteOverlay";
 import { ShareStreakDialog } from "@/components/workspace/ShareStreakDialog";
@@ -205,6 +206,47 @@ export function App() {
     subjectId: string | null;
     mode: TimerMode;
   } | null>(null);
+
+  // Smoothly dismiss the dark preloader only after fonts, window load, and initial render are ready
+  useEffect(() => {
+    const preloader = document.getElementById("app-preloader");
+    if (!preloader) return;
+
+    let dismissed = false;
+    const hidePreloader = () => {
+      if (dismissed) return;
+      dismissed = true;
+      preloader.classList.add("is-hidden");
+      window.setTimeout(() => {
+        preloader.remove();
+      }, 450);
+    };
+
+    const startTime = performance.now();
+    const waitForLoad =
+      document.readyState === "complete"
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => {
+            window.addEventListener("load", () => resolve(), { once: true });
+          });
+
+    const waitForFonts =
+      "fonts" in document ? document.fonts.ready : Promise.resolve();
+
+    const safetyTimeout = window.setTimeout(hidePreloader, 2200);
+
+    Promise.all([waitForLoad, waitForFonts]).then(() => {
+      const elapsed = performance.now() - startTime;
+      const minDisplay = Math.max(0, 420 - elapsed);
+      window.setTimeout(() => {
+        requestAnimationFrame(() => hidePreloader());
+      }, minDisplay);
+    });
+
+    return () => {
+      window.clearTimeout(safetyTimeout);
+    };
+  }, []);
 
   const timer = useFocusTimer({
     onRequestConfirmation: (minutes, subjectId, sessionMode) => {
@@ -856,12 +898,14 @@ export function App() {
             open={shareOpen}
             onOpenChange={setShareOpen}
             profile={store.state.profile}
-            streak={store.stats.streak}
-            todayMinutes={store.stats.todayMinutes}
-            completionPercent={store.stats.completionPercent}
+            onUpdateProfile={store.updateProfile}
+            stats={store.stats}
+            sessionsCount={store.state.sessions.length}
             subjects={store.state.subjects}
             onOpenProfileData={() => setProfileOpen(true)}
           />
+
+          <MotivationalCharacter />
         </div>
       )}
     </div>

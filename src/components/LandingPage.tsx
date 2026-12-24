@@ -359,7 +359,7 @@ export function LandingPage({
             <Card data-stagger-item className="overflow-hidden border-border/80 bg-card p-0">
               <div className="relative h-64 w-full overflow-hidden">
                 <img
-                  src="/images/bg-day.jpg"
+                  src="/images/background-images/bg-day.jpg"
                   alt="Daytime city street focus environment"
                   className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
                 />
@@ -383,7 +383,7 @@ export function LandingPage({
             <Card data-stagger-item className="overflow-hidden border-border/80 bg-card p-0">
               <div className="relative h-64 w-full overflow-hidden">
                 <img
-                  src="/images/bg-night.jpg"
+                  src="/images/background-images/bg-night.jpg"
                   alt="Nighttime rooftop skyline focus environment"
                   className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
                 />

@@ -71,13 +71,13 @@ type ProfileSection =
   | "preferences";
 
 const LIBRARY_BACKGROUNDS: { label: string; url: string }[] = [
-  { label: "Daylight Street", url: "/images/bg-day.jpg" },
-  { label: "Night Skyline", url: "/images/bg-night.jpg" },
-  { label: "Cat", url: "/images/cat.jpg" },
-  { label: "Study Desk", url: "/images/mans.jpg" },
-  { label: "Pokimon", url: "/images/pokimon.jpg" },
-  { label: "Tom", url: "/images/tom.jpg" },
-  { label: "Window", url: "/images/window.jpg" },
+  { label: "Daylight Street", url: "/images/background-images/bg-day.jpg" },
+  { label: "Night Skyline", url: "/images/background-images/bg-night.jpg" },
+  { label: "Cat", url: "/images/background-images/cat.jpg" },
+  { label: "Study Desk", url: "/images/background-images/mans.jpg" },
+  { label: "Pokimon", url: "/images/background-images/pokimon.jpg" },
+  { label: "Tom", url: "/images/background-images/tom.jpg" },
+  { label: "Window", url: "/images/background-images/window.jpg" },
 ];
 
 export function ProfileDialog({

@@ -76,6 +76,10 @@ function createEmptyState(): StoreState {
       pauseOnBlur: true,
       requireFullscreen: true,
       customBackground: null,
+      avatarUrl: null,
+      bannerUrl: null,
+      shareCardMetrics: ["today", "totalTime", "streak", "subjects"],
+      shareCardTheme: "dark",
     },
     penalty: {
       lastPenaltyMinutes: 0,
@@ -85,14 +89,45 @@ function createEmptyState(): StoreState {
   };
 }
 
+const MOVED_BG_FILES = new Set([
+  "/images/bg-day.jpg",
+  "/images/bg-night.jpg",
+  "/images/cat.jpg",
+  "/images/mans.jpg",
+  "/images/pokimon.jpg",
+  "/images/tom.jpg",
+  "/images/window.jpg",
+]);
+
+function migrateBgPath(url: string | null | undefined): string | null | undefined {
+  if (!url || !MOVED_BG_FILES.has(url)) return url;
+  return url.replace("/images/", "/images/background-images/");
+}
+
 function loadState(): StoreState {
-  if (typeof window === "undefined") return createEmptyState();
+  const base = createEmptyState();
+  if (typeof window === "undefined") return base;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createEmptyState();
-    return JSON.parse(raw) as StoreState;
+    if (!raw) return base;
+    const parsed = JSON.parse(raw) as Partial<StoreState>;
+    const mergedProfile = { ...base.profile, ...(parsed.profile ?? {}) };
+    if (mergedProfile.customBackground) {
+      mergedProfile.customBackground = {
+        ...mergedProfile.customBackground,
+        url: migrateBgPath(mergedProfile.customBackground.url) ?? mergedProfile.customBackground.url,
+      };
+    }
+    mergedProfile.avatarUrl = migrateBgPath(mergedProfile.avatarUrl);
+    mergedProfile.bannerUrl = migrateBgPath(mergedProfile.bannerUrl);
+    return {
+      ...base,
+      ...parsed,
+      profile: mergedProfile,
+      penalty: { ...base.penalty, ...(parsed.penalty ?? {}) },
+    };
   } catch {
-    return createEmptyState();
+    return base;
   }
 }
 

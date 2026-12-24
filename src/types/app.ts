@@ -77,6 +77,17 @@ export interface EngramCategory {
 
 export type BackgroundFit = "cover" | "contain";
 
+export type ShareMetricId =
+  | "today"
+  | "totalTime"
+  | "streak"
+  | "dailyAvg"
+  | "target"
+  | "sessions"
+  | "subjects";
+
+export type ShareCardTheme = "light" | "dark";
+
 export interface CustomBackground {
   kind: "library" | "image" | "video";
   url: string;
@@ -100,6 +111,10 @@ export interface UserProfile {
   pauseOnBlur: boolean;
   requireFullscreen: boolean;
   customBackground: CustomBackground | null;
+  avatarUrl?: string | null;
+  bannerUrl?: string | null;
+  shareCardMetrics?: ShareMetricId[];
+  shareCardTheme?: ShareCardTheme;
 }
 
 export interface PenaltyRecord {

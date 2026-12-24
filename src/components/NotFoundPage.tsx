@@ -84,7 +84,7 @@ export function NotFoundPage({
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-6 text-foreground">
       <div
         className="pointer-events-none fixed inset-0 bg-cover bg-center opacity-35"
-        style={{ backgroundImage: "url(/images/bg-night.jpg)" }}
+        style={{ backgroundImage: "url(/images/background-images/bg-night.jpg)" }}
       />
       <div className="pointer-events-none fixed inset-0 bg-black/75 backdrop-blur-sm" />
 
