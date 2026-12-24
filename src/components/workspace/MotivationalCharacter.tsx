@@ -109,7 +109,10 @@ export function MotivationalCharacter() {
   const timersRef = useRef<number[]>([]);
 
   useEffect(() => {
+    let cancelled = false;
+
     const clearAllTimers = () => {
+      cancelled = true;
       for (const id of timersRef.current) {
         window.clearTimeout(id);
       }
@@ -118,38 +121,56 @@ export function MotivationalCharacter() {
 
     const scheduleNext = (delayMs: number) => {
       const id = window.setTimeout(() => {
+        if (cancelled) return;
         const nextChar = pickRandomCharacter(lastCharRef.current);
         const nextQuote = pickRandomQuote(lastQuoteRef.current);
         lastCharRef.current = nextChar;
         lastQuoteRef.current = nextQuote;
 
-        setAppearance({ characterSrc: nextChar, quote: nextQuote });
-        setPhase("entering");
+        // Preload & decode the character PNG before animating either character or bubble
+        const preloadImg = new Image();
+        preloadImg.src = nextChar;
+        const waitForDecode =
+          typeof preloadImg.decode === "function"
+            ? preloadImg.decode().catch(() => {})
+            : new Promise<void>((resolve) => {
+                preloadImg.onload = () => resolve();
+                preloadImg.onerror = () => resolve();
+              });
 
-        // Trigger enter transition on next frame
-        const enterFrame = window.setTimeout(() => {
-          setPhase("visible");
-        }, 40);
+        waitForDecode.then(() => {
+          if (cancelled) return;
 
-        const stayMs = computeReadingDurationMs(nextQuote);
+          setAppearance({ characterSrc: nextChar, quote: nextQuote });
+          setPhase("entering");
 
-        // Start exit animation after reading time
-        const exitTimer = window.setTimeout(() => {
-          setPhase("exiting");
+          // Trigger enter transition on next frame
+          const enterFrame = window.setTimeout(() => {
+            if (!cancelled) setPhase("visible");
+          }, 40);
 
-          // Wait for slide-down animation to finish before resetting to idle
-          const cleanupTimer = window.setTimeout(() => {
-            setPhase("idle");
-            setAppearance(null);
-            // Very rare periodic reappearances: every 6 to 12 minutes
-            const nextDelay = 360_000 + Math.floor(Math.random() * 360_000);
-            scheduleNext(nextDelay);
-          }, 750);
+          const stayMs = computeReadingDurationMs(nextQuote);
 
-          timersRef.current.push(cleanupTimer);
-        }, 40 + stayMs);
+          // Start exit animation after reading time
+          const exitTimer = window.setTimeout(() => {
+            if (cancelled) return;
+            setPhase("exiting");
 
-        timersRef.current.push(enterFrame, exitTimer);
+            // Wait for slide-down animation to finish before resetting to idle
+            const cleanupTimer = window.setTimeout(() => {
+              if (cancelled) return;
+              setPhase("idle");
+              setAppearance(null);
+              // Very rare periodic reappearances: every 6 to 12 minutes
+              const nextDelay = 360_000 + Math.floor(Math.random() * 360_000);
+              scheduleNext(nextDelay);
+            }, 750);
+
+            timersRef.current.push(cleanupTimer);
+          }, 40 + stayMs);
+
+          timersRef.current.push(enterFrame, exitTimer);
+        });
       }, delayMs);
 
       timersRef.current.push(id);
@@ -192,10 +213,10 @@ export function MotivationalCharacter() {
         />
       </div>
 
-      {/* Pixel-art Speech Bubble */}
+      {/* Pixel-art Speech Bubble (elevated near character's head) */}
       <div
         className={cn(
-          "relative mb-16 max-w-[calc(100vw-9.5rem)] origin-bottom-left border-2 border-white/25 bg-[#111114]/95 px-3.5 py-2.5 font-mono text-xs leading-relaxed text-zinc-100 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.75)] backdrop-blur-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:mb-28 sm:max-w-[290px] sm:px-4 sm:py-3 sm:text-[13px]",
+          "relative mb-28 -ml-3 max-w-[calc(100vw-8.5rem)] origin-bottom-left border-2 border-white/25 bg-[#111114]/95 px-3.5 py-2.5 font-mono text-xs leading-relaxed text-zinc-100 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.75)] backdrop-blur-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:mb-40 sm:-ml-4 sm:max-w-[290px] sm:px-4 sm:py-3 sm:text-[13px] lg:mb-48 xl:mb-52",
           isVisible
             ? "translate-y-0 scale-100 opacity-100 delay-150"
             : "translate-y-3 scale-90 opacity-0 delay-0"

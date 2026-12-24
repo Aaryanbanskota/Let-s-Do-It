@@ -207,7 +207,7 @@ export function App() {
     mode: TimerMode;
   } | null>(null);
 
-  // Smoothly dismiss the dark preloader only after fonts, window load, and initial render are ready
+  // Smoothly dismiss the dark preloader only after fonts, window load, and active background image are ready
   useEffect(() => {
     const preloader = document.getElementById("app-preloader");
     if (!preloader) return;
@@ -219,7 +219,7 @@ export function App() {
       preloader.classList.add("is-hidden");
       window.setTimeout(() => {
         preloader.remove();
-      }, 450);
+      }, 500);
     };
 
     const startTime = performance.now();
@@ -233,11 +233,26 @@ export function App() {
     const waitForFonts =
       "fonts" in document ? document.fonts.ready : Promise.resolve();
 
-    const safetyTimeout = window.setTimeout(hidePreloader, 2200);
+    const bgSrc =
+      customBg && customBg.kind !== "video" ? customBg.url : backgroundImage;
+    const waitForBg = bgSrc
+      ? new Promise<void>((resolve) => {
+          const img = new Image();
+          img.src = bgSrc;
+          if (typeof img.decode === "function") {
+            img.decode().then(resolve).catch(resolve);
+          } else {
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+          }
+        })
+      : Promise.resolve();
 
-    Promise.all([waitForLoad, waitForFonts]).then(() => {
+    const safetyTimeout = window.setTimeout(hidePreloader, 2500);
+
+    Promise.all([waitForLoad, waitForFonts, waitForBg]).then(() => {
       const elapsed = performance.now() - startTime;
-      const minDisplay = Math.max(0, 420 - elapsed);
+      const minDisplay = Math.max(0, 480 - elapsed);
       window.setTimeout(() => {
         requestAnimationFrame(() => hidePreloader());
       }, minDisplay);
