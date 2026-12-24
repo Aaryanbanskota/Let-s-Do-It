@@ -221,6 +221,7 @@ export function App() {
   const bgVideoRef = useRef<HTMLVideoElement>(null);
   const [windowBlurWarning, setWindowBlurWarning] = useState(false);
   const [exitedDuringTimer, setExitedDuringTimer] = useState(false);
+  const [recentPenaltyNotice, setRecentPenaltyNotice] = useState<number | null>(null);
 
   const requireFullscreen = store.state.profile.requireFullscreen ?? true;
   const effectiveFullscreen =
@@ -426,9 +427,11 @@ export function App() {
       timer.isRunning
     ) {
       timer.pause();
-      const addedMins = store.recordFullscreenPenalty();
-      if (addedMins > 0) {
+      const willAddToClock = timer.timerMode !== "stopwatch" && !timer.isBreak;
+      const addedMins = store.recordFullscreenPenalty(willAddToClock);
+      if (addedMins > 0 && willAddToClock) {
         timer.addPenaltyMinutesToClock(addedMins);
+        setRecentPenaltyNotice(addedMins);
       }
       playPenaltySound(store.state.profile.playSound);
       setExitedDuringTimer(true);
@@ -437,6 +440,12 @@ export function App() {
     }
     prevFullscreenRef.current = effectiveFullscreen;
   }, [effectiveFullscreen, requireFullscreen, store, timer]);
+
+  useEffect(() => {
+    if (recentPenaltyNotice === null) return;
+    const id = window.setTimeout(() => setRecentPenaltyNotice(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [recentPenaltyNotice]);
 
   useEffect(() => {
     setAmbientSound(ambientMode);
@@ -667,11 +676,28 @@ export function App() {
                 </button>
               )}
 
-              {store.state.penalty.totalPenaltyDebtMinutes > 0 && (
-                <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-destructive/40 bg-destructive/15 px-2 py-1 font-mono text-[10px] text-destructive sm:gap-1.5 sm:px-2.5 sm:text-[11px]">
+              {store.settledPenaltyNotice !== null ? (
+                <span className="animate-in fade-in-0 flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-amber-500/40 bg-amber-500/15 px-2 py-1 font-mono text-[10px] text-amber-300 sm:gap-1.5 sm:px-2.5 sm:text-[11px]">
                   <AlertTriangle className="size-3 shrink-0" />
-                  +{store.state.penalty.totalPenaltyDebtMinutes}m debt
+                  -{store.settledPenaltyNotice}m penalty deducted
                 </span>
+              ) : recentPenaltyNotice !== null ? (
+                <span className="animate-in fade-in-0 flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-destructive/40 bg-destructive/15 px-2 py-1 font-mono text-[10px] text-destructive sm:gap-1.5 sm:px-2.5 sm:text-[11px]">
+                  <AlertTriangle className="size-3 shrink-0" />
+                  +{recentPenaltyNotice}m penalty added
+                </span>
+              ) : (
+                store.state.penalty.totalPenaltyDebtMinutes > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => store.clearPenaltyDebt()}
+                    title="Penalty debt pending — study to settle or click to dismiss"
+                    className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-destructive/40 bg-destructive/15 px-2 py-1 font-mono text-[10px] text-destructive transition-opacity hover:opacity-80 sm:gap-1.5 sm:px-2.5 sm:text-[11px]"
+                  >
+                    <AlertTriangle className="size-3 shrink-0" />
+                    +{store.state.penalty.totalPenaltyDebtMinutes}m debt
+                  </button>
+                )
               )}
 
               {/* Headphone / Ambient Soundscape Toggle (Turns blue when headphones connected) */}
@@ -861,6 +887,8 @@ export function App() {
               {activePage === "analytics" && (
                 <AnalyticsView
                   stats={store.stats}
+                  subjects={store.state.subjects}
+                  sessions={store.state.sessions}
                   targetHours={store.state.targetHours}
                   playSound={store.state.profile.playSound}
                   onChangeTargetHours={store.setTargetHours}

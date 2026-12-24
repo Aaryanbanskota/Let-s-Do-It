@@ -143,8 +143,67 @@ function loadState(): StoreState {
   }
 }
 
+/**
+ * Deducts `debtMinutes` from the most recent study sessions (today, yesterday, etc.)
+ * and updates matching subject totals so penalty debt never stays stuck.
+ */
+function deductMinutesFromSessions(
+  sessions: StudySession[],
+  subjects: SubjectItem[],
+  debtMinutes: number
+): { sessions: StudySession[]; subjects: SubjectItem[]; deducted: number } {
+  if (debtMinutes <= 0 || sessions.length === 0) {
+    return { sessions, subjects, deducted: 0 };
+  }
+
+  let remaining = debtMinutes;
+  const subjectDeductions = new Map<string, number>();
+
+  const indexed = sessions.map((s, idx) => ({
+    idx,
+    ts: new Date(s.timestamp).getTime() || 0,
+  }));
+  indexed.sort((a, b) => b.ts - a.ts || b.idx - a.idx);
+
+  const nextMinutes = sessions.map((s) => s.minutes);
+  for (const item of indexed) {
+    if (remaining <= 0) break;
+    const avail = nextMinutes[item.idx];
+    if (avail <= 0) continue;
+    const take = Math.min(avail, remaining);
+    nextMinutes[item.idx] = avail - take;
+    remaining -= take;
+    const subId = sessions[item.idx].subjectId;
+    if (subId) {
+      subjectDeductions.set(subId, (subjectDeductions.get(subId) ?? 0) + take);
+    }
+  }
+
+  const deducted = debtMinutes - remaining;
+  if (deducted === 0) {
+    return { sessions, subjects, deducted: 0 };
+  }
+
+  const nextSessions = sessions
+    .map((s, idx) => ({ ...s, minutes: nextMinutes[idx] }))
+    .filter((s) => s.minutes > 0);
+
+  const nextSubjects =
+    subjectDeductions.size > 0
+      ? subjects.map((sub) => {
+          const subDeduct = subjectDeductions.get(sub.id) ?? 0;
+          return subDeduct > 0
+            ? { ...sub, minutesStudied: Math.max(0, sub.minutesStudied - subDeduct) }
+            : sub;
+        })
+      : subjects;
+
+  return { sessions: nextSessions, subjects: nextSubjects, deducted };
+}
+
 export function useStudyStore() {
   const [state, setState] = useState<StoreState>(loadState);
+  const [settledPenaltyNotice, setSettledPenaltyNotice] = useState<number | null>(null);
 
   useEffect(() => {
     try {
@@ -281,23 +340,93 @@ export function useStudyStore() {
     []
   );
 
-  const recordFullscreenPenalty = useCallback((): number => {
-    let applied = 0;
-    setState((prev) => {
-      if (!prev.profile.enablePenalty) return prev;
-      const mins = calculatePenaltyMinutes(prev.targetHours);
-      applied = mins;
-      return {
-        ...prev,
-        penalty: {
-          lastPenaltyMinutes: mins,
-          totalPenaltyDebtMinutes: prev.penalty.totalPenaltyDebtMinutes + mins,
-          totalPenaltiesCount: prev.penalty.totalPenaltiesCount + 1,
-        },
-      };
-    });
-    return applied || calculatePenaltyMinutes(state.targetHours);
-  }, [state.targetHours]);
+  const recordFullscreenPenalty = useCallback(
+    (addedToActiveTimer = false): number => {
+      let applied = 0;
+      let deductedNow = 0;
+      setState((prev) => {
+        if (!prev.profile.enablePenalty) return prev;
+        const mins = calculatePenaltyMinutes(prev.targetHours);
+        applied = mins;
+
+        // If the penalty was already added directly to the active countdown/pomodoro clock,
+        // don't also leave it stuck in totalPenaltyDebtMinutes.
+        if (addedToActiveTimer) {
+          return {
+            ...prev,
+            penalty: {
+              ...prev.penalty,
+              lastPenaltyMinutes: mins,
+              totalPenaltiesCount: prev.penalty.totalPenaltiesCount + 1,
+            },
+          };
+        }
+
+        // Otherwise deduct from existing studied minutes (today/yesterday) if available.
+        const totalToSettle = prev.penalty.totalPenaltyDebtMinutes + mins;
+        const result = deductMinutesFromSessions(
+          prev.sessions,
+          prev.subjects,
+          totalToSettle
+        );
+        deductedNow = result.deducted;
+        return {
+          ...prev,
+          sessions: result.sessions,
+          subjects: result.subjects,
+          penalty: {
+            lastPenaltyMinutes: mins,
+            totalPenaltyDebtMinutes: Math.max(0, totalToSettle - result.deducted),
+            totalPenaltiesCount: prev.penalty.totalPenaltiesCount + 1,
+          },
+        };
+      });
+      if (deductedNow > 0) {
+        setSettledPenaltyNotice(deductedNow);
+      }
+      return applied || calculatePenaltyMinutes(state.targetHours);
+    },
+    [state.targetHours]
+  );
+
+  // Automatically settle any leftover/stuck penalty debt against logged study minutes
+  useEffect(() => {
+    const debt = state.penalty.totalPenaltyDebtMinutes;
+    if (debt <= 0 || stats.totalMinutesAll <= 0) return;
+
+    const result = deductMinutesFromSessions(state.sessions, state.subjects, debt);
+    if (result.deducted <= 0) return;
+
+    setState((prev) => ({
+      ...prev,
+      sessions: result.sessions,
+      subjects: result.subjects,
+      penalty: {
+        ...prev.penalty,
+        totalPenaltyDebtMinutes: Math.max(
+          0,
+          prev.penalty.totalPenaltyDebtMinutes - result.deducted
+        ),
+      },
+    }));
+    setSettledPenaltyNotice(result.deducted);
+  }, [state.penalty.totalPenaltyDebtMinutes, state.sessions, state.subjects, stats.totalMinutesAll]);
+
+  useEffect(() => {
+    if (settledPenaltyNotice === null) return;
+    const id = window.setTimeout(() => setSettledPenaltyNotice(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [settledPenaltyNotice]);
+
+  const clearPenaltyDebt = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      penalty: {
+        ...prev.penalty,
+        totalPenaltyDebtMinutes: 0,
+      },
+    }));
+  }, []);
 
   const addSubject = useCallback(
     (name: string, color = "#3b82f6", weeklyGoalMinutes = 0): string | null => {
@@ -622,9 +751,11 @@ export function useStudyStore() {
   return {
     state,
     stats,
+    settledPenaltyNotice,
     setTargetHours,
     logStudySession,
     recordFullscreenPenalty,
+    clearPenaltyDebt,
     addSubject,
     updateSubjectWeeklyGoal,
     addSubjectTopic,
