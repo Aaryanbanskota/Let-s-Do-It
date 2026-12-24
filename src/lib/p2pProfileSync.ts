@@ -59,11 +59,31 @@ export function generateSessionToken(): string {
 }
 
 export function encodeQrPayload(peerId: string, token: string): string {
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return `${window.location.origin}/import?peer=${encodeURIComponent(peerId)}&token=${encodeURIComponent(token)}`;
+  }
   return `${QR_P2P_PREFIX}${peerId}:${token}`;
 }
 
 export function parseQrPayload(raw: string): QrConnectTarget | null {
   const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  // Support full website URL: https://.../import?peer=...&token=...
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    try {
+      const url = new URL(trimmed);
+      const peerId = url.searchParams.get("peer")?.trim() ?? "";
+      const token = url.searchParams.get("token")?.trim() ?? "";
+      if (peerId && token && token.length >= 16) {
+        return { peerId, token };
+      }
+    } catch {
+      // ignore invalid URL
+    }
+  }
+
+  // Fallback support for letsdoit-p2p:<peerId>:<token>
   if (!trimmed.startsWith(QR_P2P_PREFIX)) return null;
   const rest = trimmed.slice(QR_P2P_PREFIX.length).trim();
   const colonIdx = rest.indexOf(":");

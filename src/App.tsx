@@ -47,6 +47,10 @@ import {
   playTickSound,
   setAmbientSound,
 } from "@/lib/sound";
+import {
+  parseQrPayload,
+  type QrConnectTarget,
+} from "@/lib/p2pProfileSync";
 import { cn } from "@/lib/utils";
 import type { AppPage } from "@/types/app";
 
@@ -97,6 +101,9 @@ function parseRoute(pathname: string): {
   }
   if (clean === "/terms" || clean === "/terms-of-service") {
     return { view: "info", infoKind: "terms" };
+  }
+  if (clean === "/import") {
+    return { view: "workspace", page: "dashboard" };
   }
   return { view: "404" };
 }
@@ -186,7 +193,14 @@ export function App() {
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [pendingQrTarget, setPendingQrTarget] =
+    useState<QrConnectTarget | null>(() => {
+      if (typeof window === "undefined") return null;
+      return parseQrPayload(window.location.href);
+    });
+  const [profileOpen, setProfileOpen] = useState(() =>
+    typeof window !== "undefined" ? Boolean(parseQrPayload(window.location.href)) : false
+  );
   const [shareOpen, setShareOpen] = useState(false);
   const [toolOpen, setToolOpen] = useState(false);
   const [toolTab, setToolTab] = useState<"notes" | "todo">("notes");
@@ -200,7 +214,8 @@ export function App() {
   const [exitedDuringTimer, setExitedDuringTimer] = useState(false);
 
   const requireFullscreen = store.state.profile.requireFullscreen ?? true;
-  const effectiveFullscreen = requireFullscreen ? isFullscreen : true;
+  const effectiveFullscreen =
+    pendingQrTarget !== null ? true : requireFullscreen ? isFullscreen : true;
   const onboardingOpen =
     effectiveFullscreen &&
     !(store.state.profile.hasCompletedOnboarding ?? false);
@@ -916,7 +931,20 @@ export function App() {
 
           <ProfileDialog
             open={profileOpen}
-            onOpenChange={setProfileOpen}
+            onOpenChange={(nextOpen) => {
+              setProfileOpen(nextOpen);
+              if (!nextOpen && pendingQrTarget) {
+                setPendingQrTarget(null);
+              }
+            }}
+            initialSection={pendingQrTarget ? "import" : undefined}
+            pendingQrTarget={pendingQrTarget}
+            onClearPendingQr={() => {
+              setPendingQrTarget(null);
+              if (window.location.pathname === "/import") {
+                window.history.replaceState({}, "", "/dashboard");
+              }
+            }}
             profile={store.state.profile}
             targetHours={store.state.targetHours}
             onChangeTargetHours={store.setTargetHours}

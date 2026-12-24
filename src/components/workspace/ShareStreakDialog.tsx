@@ -555,8 +555,8 @@ export function ShareStreakDialog({
 
           {/* Right: P2P QR Share Panel */}
           {isQrOpen && (
-            <div className="animate-in fade-in-0 slide-in-from-right-3 flex flex-col items-center gap-4 rounded-2xl border border-border/60 bg-muted/20 p-5 text-center duration-200">
-              <div className="flex w-full items-center justify-between">
+            <div className="animate-in fade-in-0 slide-in-from-right-3 flex min-w-0 w-full flex-col items-center gap-4 overflow-hidden rounded-2xl border border-border/60 bg-muted/20 p-4 text-center duration-200 sm:p-5">
+              <div className="flex w-full min-w-0 items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Wifi className="size-4 text-primary" />
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -636,7 +636,7 @@ export function ShareStreakDialog({
                 </div>
               ) : (
                 <>
-                  <div className="flex size-56 items-center justify-center rounded-2xl border border-white/15 bg-white p-3 shadow-lg sm:size-64">
+                  <div className="flex size-48 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white p-3.5 shadow-lg sm:size-56">
                     {qrDataUrl ? (
                       <img
                         src={qrDataUrl}
@@ -672,8 +672,8 @@ export function ShareStreakDialog({
               )}
 
               {peerPayload && (
-                <div className="flex w-full items-center gap-2 rounded-lg border bg-background px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
-                  <span className="flex-1 truncate">{peerPayload}</span>
+                <div className="flex w-full min-w-0 items-center gap-2 rounded-lg border bg-background px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
+                  <span className="min-w-0 flex-1 truncate">{peerPayload}</span>
                   <Button
                     type="button"
                     size="sm"
@@ -687,7 +687,7 @@ export function ShareStreakDialog({
                         // ignore
                       }
                     }}
-                    className="h-6 gap-1 px-2 text-[11px]"
+                    className="h-6 shrink-0 gap-1 px-2 text-[11px]"
                   >
                     {qrCopied ? (
                       <Check className="size-3" />

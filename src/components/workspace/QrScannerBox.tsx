@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
-import { Camera, ImageUp, Keyboard } from "lucide-react";
+import { Camera, ImageUp, Keyboard, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,44 +14,64 @@ export function QrScannerBox({ onDetected }: QrScannerBoxProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const rafRef = useRef<number>(0);
+  const activeRef = useRef<boolean>(false);
 
+  const [cameraState, setCameraState] = useState<
+    "idle" | "starting" | "active" | "error"
+  >("idle");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
   const [manualCode, setManualCode] = useState("");
   const [scanError, setScanError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    let rafId = 0;
-    let stream: MediaStream | null = null;
+  const stopCamera = useCallback(() => {
+    activeRef.current = false;
+    cancelAnimationFrame(rafRef.current);
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+  }, []);
 
-    const startCamera = async () => {
-      if (
-        typeof navigator === "undefined" ||
-        !navigator.mediaDevices?.getUserMedia
-      ) {
-        setCameraError("Camera not available in this browser.");
-        return;
-      }
+  const startCamera = useCallback(async () => {
+    stopCamera();
+    setCameraError(null);
+    setCameraState("starting");
 
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-          audio: false,
-        });
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia
+    ) {
+      setCameraState("error");
+      setCameraError(
+        "Camera API is unavailable (requires HTTPS or localhost). You can upload a QR image or paste the link below."
+      );
+      return;
+    }
 
-        if (!active) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false,
+      });
+
+      streamRef.current = stream;
+      activeRef.current = true;
+      setCameraState("active");
+
+      // Wait a tick for <video> element to mount
+      requestAnimationFrame(async () => {
+        const video = videoRef.current;
+        if (!video || !activeRef.current) return;
+        video.srcObject = stream;
+        try {
+          await video.play();
+        } catch {
+          // ignore autoplay error
         }
 
-        const video = videoRef.current;
-        if (!video) return;
-        video.srcObject = stream;
-        await video.play();
-
         const tick = () => {
-          if (!active) return;
+          if (!activeRef.current) return;
           const v = videoRef.current;
           const c = canvasRef.current;
           if (v && c && v.readyState === v.HAVE_ENOUGH_DATA) {
@@ -70,35 +90,45 @@ export function QrScannerBox({ onDetected }: QrScannerBoxProps) {
               if (code?.data) {
                 const target = parseQrPayload(code.data);
                 if (target) {
-                  active = false;
-                  stream?.getTracks().forEach((t) => t.stop());
+                  stopCamera();
                   onDetected(target);
                   return;
                 }
               }
             }
           }
-          rafId = requestAnimationFrame(tick);
+          rafRef.current = requestAnimationFrame(tick);
         };
 
-        rafId = requestAnimationFrame(tick);
-      } catch {
-        if (active) {
-          setCameraError(
-            "Camera permission denied or unavailable. Upload a QR image or enter the code below."
-          );
-        }
-      }
-    };
+        rafRef.current = requestAnimationFrame(tick);
+      });
+    } catch {
+      stopCamera();
+      setCameraState("error");
+      setCameraError(
+        "Camera permission was blocked or dismissed. In Brave/Chrome, click the lock/camera icon in the address bar to allow Camera, then tap Retry—or upload a QR image below."
+      );
+    }
+  }, [onDetected, stopCamera]);
 
-    void startCamera();
-
+  // Auto-start only if camera permission is already granted; otherwise show explicit user-gesture button
+  useEffect(() => {
+    let mounted = true;
+    if (navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: "camera" as PermissionName })
+        .then((status) => {
+          if (mounted && status.state === "granted") {
+            void startCamera();
+          }
+        })
+        .catch(() => {});
+    }
     return () => {
-      active = false;
-      cancelAnimationFrame(rafId);
-      stream?.getTracks().forEach((t) => t.stop());
+      mounted = false;
+      stopCamera();
     };
-  }, [onDetected]);
+  }, [startCamera, stopCamera]);
 
   const handleUploadQrImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -119,6 +149,7 @@ export function QrScannerBox({ onDetected }: QrScannerBoxProps) {
         if (code?.data) {
           const target = parseQrPayload(code.data);
           if (target) {
+            stopCamera();
             onDetected(target);
             return;
           }
@@ -136,16 +167,19 @@ export function QrScannerBox({ onDetected }: QrScannerBoxProps) {
     setScanError(null);
     const target = parseQrPayload(manualCode);
     if (!target) {
-      setScanError("Invalid peer code. Paste the full code from the Share QR screen.");
+      setScanError(
+        "Invalid link or code. Paste the full URL or code from the Share QR screen."
+      );
       return;
     }
+    stopCamera();
     onDetected(target);
   };
 
   return (
     <div className="flex flex-col gap-3">
-      {!cameraError ? (
-        <div className="relative mx-auto aspect-square w-full max-w-[280px] overflow-hidden rounded-2xl border border-white/15 bg-black">
+      {cameraState === "active" ? (
+        <div className="relative mx-auto aspect-square w-full max-w-[270px] overflow-hidden rounded-2xl border border-white/15 bg-black">
           <video
             ref={videoRef}
             playsInline
@@ -153,19 +187,52 @@ export function QrScannerBox({ onDetected }: QrScannerBoxProps) {
             className="size-full object-cover"
           />
           <canvas ref={canvasRef} className="hidden" />
-          {/* Scanner reticle */}
           <div className="pointer-events-none absolute inset-6 rounded-xl border-2 border-white/60 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
           <div className="pointer-events-none absolute right-3 bottom-2.5 left-3 flex items-center justify-center gap-1.5 rounded-full bg-black/70 px-3 py-1 text-[11px] text-white/85 backdrop-blur-sm">
             <Camera className="size-3.5" />
             <span>Point camera at the Share QR code</span>
           </div>
         </div>
-      ) : (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border/70 bg-muted/20 p-5 text-center">
+      ) : cameraState === "error" ? (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border/70 bg-muted/20 p-5 text-center">
           <Camera className="size-6 text-muted-foreground" />
           <p className="text-xs leading-relaxed text-muted-foreground">
             {cameraError}
           </p>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => void startCamera()}
+            className="gap-1.5 text-xs"
+          >
+            <RefreshCw className="size-3.5" />
+            Retry Camera Permission
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border/70 bg-muted/20 p-6 text-center">
+          <div className="flex size-12 items-center justify-center rounded-full border border-border/60 bg-background/70">
+            <Camera className="size-5 text-primary" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-medium">Scan QR Code with Camera</p>
+            <p className="text-xs text-muted-foreground">
+              Click below to grant camera permission and scan from another
+              device.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            disabled={cameraState === "starting"}
+            onClick={() => void startCamera()}
+            className="gap-1.5 text-xs font-semibold"
+          >
+            <Camera className="size-3.5" />
+            {cameraState === "starting"
+              ? "Requesting Camera..."
+              : "Enable Camera & Scan"}
+          </Button>
         </div>
       )}
 
@@ -195,7 +262,7 @@ export function QrScannerBox({ onDetected }: QrScannerBoxProps) {
           className="gap-1.5 text-xs"
         >
           <Keyboard className="size-3.5" />
-          Enter Code
+          Enter Link / Code
         </Button>
       </div>
 
@@ -204,7 +271,7 @@ export function QrScannerBox({ onDetected }: QrScannerBoxProps) {
           <Input
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
-            placeholder="letsdoit-p2p:..."
+            placeholder="https://.../import?peer=..."
             className="h-8 font-mono text-xs"
           />
           <Button type="submit" size="sm" className="h-8 text-xs">

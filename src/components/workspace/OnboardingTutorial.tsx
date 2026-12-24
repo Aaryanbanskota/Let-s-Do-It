@@ -236,7 +236,7 @@ export function OnboardingTutorial({
       role="dialog"
       aria-modal="true"
       aria-label="Workspace Onboarding Tutorial"
-      className="fixed inset-0 z-60 flex items-end justify-center p-3 pb-4 sm:items-center sm:p-6"
+      className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-6"
     >
       {/* Backdrop + Optional Spotlight Cutout */}
       {targetRect ? (

@@ -72,6 +72,9 @@ import type {
 interface ProfileDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialSection?: ProfileSection;
+  pendingQrTarget?: QrConnectTarget | null;
+  onClearPendingQr?: () => void;
   profile: UserProfile;
   targetHours: number;
   onChangeTargetHours: (hours: number) => void;
@@ -104,6 +107,9 @@ const LIBRARY_BACKGROUNDS: { label: string; url: string }[] = [
 export function ProfileDialog({
   open,
   onOpenChange,
+  initialSection,
+  pendingQrTarget,
+  onClearPendingQr,
   profile,
   targetHours,
   onChangeTargetHours,
@@ -151,8 +157,18 @@ export function ProfileDialog({
       setImportPhase("scan");
       setRemotePreview(null);
       setImportError(null);
+    } else if (initialSection) {
+      setSection(initialSection);
     }
-  }, [open]);
+  }, [open, initialSection]);
+
+  useEffect(() => {
+    if (open && pendingQrTarget) {
+      setSection("import");
+      void handleConnectToPeer(pendingQrTarget);
+      onClearPendingQr?.();
+    }
+  }, [open, pendingQrTarget]);
 
   const handleConnectToPeer = async (target: QrConnectTarget) => {
     cleanupImportPeer();
