@@ -31,9 +31,8 @@ interface AchievementChestOverlayProps {
 type ChestStage =
   | "sitting"
   | "centered"
-  | "void-tremor"
-  | "void-chest"
-  | "void-crack"
+  | "void-sky-crack"
+  | "void-sealed"
   | "shaking"
   | "revealed";
 
@@ -106,7 +105,7 @@ const CHEST_PALETTES: Record<AchievementRarity, ChestPalette> = {
     trim: "#a855f7",
     trimLight: "#e9d5ff",
     lockKeyhole: "#2e1065",
-    glowHex: "rgba(168, 85, 247, 0.6)",
+    glowHex: "rgba(168, 85, 247, 0.65)",
   },
 };
 
@@ -122,8 +121,32 @@ const TIER_HINT_LINES: Record<AchievementRarity, string> = {
   extreme:
     "The ground is shaking! A crimson chest of extreme discipline has been forged for you!",
   unobtainable:
-    "You decide to open this chest? If you are not capable of this, you are going to die.",
+    "Are you sure you want to open this? If you are not capable, you will die.",
 };
+
+const SKY_CRACK_REACTIONS = [
+  {
+    name: "Developer Guy",
+    src: "/images/character/developer-student.png",
+    line: "Wait... look up! The sky is cracking!!",
+  },
+  {
+    name: "The King",
+    src: "/images/character/king-01.png",
+    line: "Even my kingdom trembles... the sky itself is breaking apart!",
+  },
+  {
+    name: "Frog Warrior",
+    src: "/images/character/frog-warrior.png",
+    line: "Something ancient is tearing through the void! Brace yourself!",
+  },
+];
+
+const VOID_CLICK_WARNINGS = [
+  "",
+  "Are you sure you want to open this? If you are not capable, you will die.",
+  "The seal is fracturing violently! One more touch will unleash what lies inside...",
+];
 
 function PixelChestSvg({
   rarity,
@@ -178,7 +201,7 @@ function PixelChestSvg({
 }
 
 /** Side-edge glowing purple void cracks for the Unobtainable chest event */
-function VoidScreenCracks() {
+function VoidScreenCracks({ intense = false }: { intense?: boolean }) {
   return (
     <div
       aria-hidden="true"
@@ -188,13 +211,16 @@ function VoidScreenCracks() {
       <svg
         viewBox="0 0 240 800"
         preserveAspectRatio="none"
-        className="absolute top-0 left-0 h-full w-24 sm:w-44"
+        className={cn(
+          "absolute top-0 left-0 h-full transition-all duration-300",
+          intense ? "w-28 sm:w-52" : "w-24 sm:w-44"
+        )}
       >
         <path
           d="M0,90 L58,135 L30,190 L95,250 L48,320 L118,390 L64,470 L108,540 L38,630 L0,680"
           fill="none"
-          stroke="#c084fc"
-          strokeWidth="4"
+          stroke={intense ? "#e879f9" : "#c084fc"}
+          strokeWidth={intense ? "5" : "4"}
           strokeLinecap="round"
           strokeLinejoin="round"
           style={{ filter: "drop-shadow(0 0 12px #a855f7)" }}
@@ -202,7 +228,7 @@ function VoidScreenCracks() {
         <path
           d="M58,135 L112,118 M95,250 L155,232 M118,390 L184,412 M64,470 L132,495"
           fill="none"
-          stroke="#e9d5ff"
+          stroke="#f3e8ff"
           strokeWidth="2.5"
           strokeLinecap="round"
           style={{ filter: "drop-shadow(0 0 8px #c084fc)" }}
@@ -213,13 +239,16 @@ function VoidScreenCracks() {
       <svg
         viewBox="0 0 240 800"
         preserveAspectRatio="none"
-        className="absolute top-0 right-0 h-full w-24 sm:w-44"
+        className={cn(
+          "absolute top-0 right-0 h-full transition-all duration-300",
+          intense ? "w-28 sm:w-52" : "w-24 sm:w-44"
+        )}
       >
         <path
           d="M240,120 L175,175 L206,230 L138,295 L186,365 L115,435 L168,510 L125,585 L198,660 L240,715"
           fill="none"
-          stroke="#c084fc"
-          strokeWidth="4"
+          stroke={intense ? "#e879f9" : "#c084fc"}
+          strokeWidth={intense ? "5" : "4"}
           strokeLinecap="round"
           strokeLinejoin="round"
           style={{ filter: "drop-shadow(0 0 12px #a855f7)" }}
@@ -227,7 +256,7 @@ function VoidScreenCracks() {
         <path
           d="M175,175 L118,155 M138,295 L78,278 M115,435 L52,456 M168,510 L98,535"
           fill="none"
-          stroke="#e9d5ff"
+          stroke="#f3e8ff"
           strokeWidth="2.5"
           strokeLinecap="round"
           style={{ filter: "drop-shadow(0 0 8px #c084fc)" }}
@@ -245,33 +274,55 @@ export function AchievementChestOverlay({
   const isUnobtainable = pendingAchievement?.rarity === "unobtainable";
 
   const [stage, setStage] = useState<ChestStage>(
-    isUnobtainable ? "void-tremor" : "sitting"
+    isUnobtainable ? "void-sky-crack" : "sitting"
   );
   const [enterPhase, setEnterPhase] = useState<
     "hidden" | "character" | "bubble" | "chest"
   >("hidden");
   const [typedCount, setTypedCount] = useState(0);
-  const [voidWarningTyped, setVoidWarningTyped] = useState(0);
+
+  // Unobtainable multi-character reaction index & 3-click counter
+  const [reactionIdx, setReactionIdx] = useState(0);
+  const [voidClicks, setVoidClicks] = useState(0);
+  const [voidShaking, setVoidShaking] = useState(false);
 
   const fullHintText = pendingAchievement
     ? TIER_HINT_LINES[pendingAchievement.rarity]
     : "";
 
-  // Handle normal character entrance OR Unobtainable void tremor sequence
+  // Handle normal character entrance OR Unobtainable sky-crack multi-character sequence
   useEffect(() => {
     setEnterPhase("hidden");
     setTypedCount(0);
-    setVoidWarningTyped(0);
+    setReactionIdx(0);
+    setVoidClicks(0);
+    setVoidShaking(false);
 
     if (!pendingAchievement) return;
 
     if (pendingAchievement.rarity === "unobtainable") {
-      setStage("void-tremor");
+      setStage("void-sky-crack");
+      playVoidCrackSound(playSound);
       playVoidRumbleSound(playSound);
-      const t = window.setTimeout(() => {
-        setStage("void-chest");
-      }, 1500);
-      return () => window.clearTimeout(t);
+
+      // Cycle through Developer Guy -> The King -> Frog Warrior, then drop into the sealed Void Chest
+      const t1 = window.setTimeout(() => {
+        setReactionIdx(1);
+        playVoidCrackSound(playSound);
+      }, 1900);
+      const t2 = window.setTimeout(() => {
+        setReactionIdx(2);
+        playVoidRumbleSound(playSound);
+      }, 3800);
+      const t3 = window.setTimeout(() => {
+        setStage("void-sealed");
+      }, 5700);
+
+      return () => {
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+        window.clearTimeout(t3);
+      };
     }
 
     setStage("sitting");
@@ -337,26 +388,6 @@ export function AchievementChestOverlay({
     playSound,
   ]);
 
-  // Typewriter for the "Unknown" warning when void-crack triggers
-  useEffect(() => {
-    if (stage !== "void-crack") return;
-    setVoidWarningTyped(0);
-    let idx = 0;
-    let step = 0;
-    const interval = window.setInterval(() => {
-      idx += 2;
-      step += 1;
-      if (step % 2 === 1) playTypeClickSound(playSound);
-      if (idx >= fullHintText.length) {
-        setVoidWarningTyped(fullHintText.length);
-        window.clearInterval(interval);
-      } else {
-        setVoidWarningTyped(idx);
-      }
-    }, 28);
-    return () => window.clearInterval(interval);
-  }, [stage, fullHintText, playSound]);
-
   if (!pendingAchievement) return null;
 
   const giverMeta = ACHIEVEMENT_GIVERS[pendingAchievement.giver];
@@ -379,13 +410,8 @@ export function AchievementChestOverlay({
     setStage("centered");
   };
 
-  const handleTapVoidChest = () => {
-    playVoidCrackSound(playSound);
-    setStage("void-crack");
-  };
-
   const handleOpenBigChest = () => {
-    if (stage !== "centered" && stage !== "void-crack") return;
+    if (stage !== "centered") return;
     playChestShakeSound(playSound);
     setStage("shaking");
     window.setTimeout(() => {
@@ -394,22 +420,63 @@ export function AchievementChestOverlay({
     }, 750);
   };
 
-  // --- UNOBTAINABLE VOID CHEST: Stage 1 (Ground is shaking) ---
-  if (stage === "void-tremor") {
+  const handleVoidChestClick = () => {
+    if (voidShaking || stage !== "void-sealed") return;
+
+    const nextClick = voidClicks + 1;
+    setVoidClicks(nextClick);
+    setVoidShaking(true);
+    playChestShakeSound(playSound);
+    playVoidCrackSound(playSound);
+
+    if (nextClick < 3) {
+      window.setTimeout(() => {
+        setVoidShaking(false);
+      }, 650);
+    } else {
+      // 3rd click: chest starts opening!
+      setStage("shaking");
+      window.setTimeout(() => {
+        setVoidShaking(false);
+        playChestOpenFanfare(playSound, true);
+        setStage("revealed");
+      }, 850);
+    }
+  };
+
+  // --- UNOBTAINABLE STAGE 1: Sky Cracks + Characters React ---
+  if (stage === "void-sky-crack") {
+    const reactor =
+      SKY_CRACK_REACTIONS[reactionIdx] ?? SKY_CRACK_REACTIONS[0];
     return (
       <div
         role="status"
         aria-live="assertive"
-        className="animate-void-tremor pointer-events-none fixed inset-0 z-70 flex flex-col items-center justify-end bg-purple-950/25 pb-16 backdrop-blur-[1px] sm:pb-24"
+        className="animate-void-tremor fixed inset-0 z-70 bg-purple-950/35 backdrop-blur-[2px]"
       >
-        <div className="mb-8 rounded-2xl border-2 border-purple-400/60 bg-[#0d0816]/95 px-5 py-3 font-mono text-sm font-semibold tracking-wider text-purple-200 shadow-[0_0_40px_rgba(168,85,247,0.5)]">
-          Ground is shaking...
+        <VoidScreenCracks intense />
+
+        <div className="fixed top-6 left-1/2 z-80 -translate-x-1/2 rounded-full border border-purple-400/50 bg-[#0d0816]/90 px-4 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-purple-200 shadow-[0_0_30px_rgba(168,85,247,0.5)]">
+          The sky is cracking...
         </div>
-        <div className="animate-in slide-in-from-bottom-10 duration-1000">
-          <PixelChestSvg
-            rarity="unobtainable"
-            className="size-24 opacity-90 drop-shadow-[0_0_24px_rgba(168,85,247,0.7)]"
+
+        {/* Reacting character at bottom-left */}
+        <div
+          key={reactor.name}
+          className="animate-in fade-in-0 slide-in-from-bottom-4 fixed bottom-16 left-2 z-80 flex max-w-[calc(100vw-1rem)] items-end gap-2 duration-300 sm:bottom-4 sm:left-6 sm:gap-3"
+        >
+          <img
+            src={reactor.src}
+            alt={reactor.name}
+            style={{ imageRendering: "pixelated" }}
+            className="h-24 w-auto shrink-0 object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.65)] sm:h-40 lg:h-48"
           />
+          <div className="mb-4 max-w-[calc(100vw-8.5rem)] border-2 border-purple-400/60 bg-[#0d0816]/95 px-3.5 py-2.5 font-mono text-xs leading-relaxed text-purple-100 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.85)] sm:mb-10 sm:max-w-[300px] sm:text-sm">
+            <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wider text-purple-300">
+              {reactor.name}
+            </span>
+            <p>{reactor.line}</p>
+          </div>
         </div>
       </div>
     );
@@ -513,28 +580,34 @@ export function AchievementChestOverlay({
       aria-label="Achievement Unlocked"
       className={cn(
         "fixed inset-0 z-70 flex items-center justify-center bg-black/80 p-3 backdrop-blur-md animate-in fade-in-0 duration-300 sm:p-4",
-        stage === "void-crack" && "bg-[#090312]/90"
+        (stage === "void-sealed" || (isUnobtainable && stage === "shaking")) &&
+          "bg-[#07020e]/92"
       )}
     >
-      {/* Screen cracks appear when Unobtainable chest is tapped */}
-      {(stage === "void-crack" ||
-        (isUnobtainable && stage === "shaking")) && <VoidScreenCracks />}
+      {/* Side screen cracks remain visible during the Unobtainable chest sequence */}
+      {isUnobtainable && stage !== "revealed" && (
+        <VoidScreenCracks intense={voidClicks >= 2 || stage === "shaking"} />
+      )}
 
       <div
         className="relative z-80 flex max-h-[92dvh] w-full max-w-md flex-col items-center gap-4 overflow-y-auto rounded-3xl border bg-[#121216]/95 p-5 text-center shadow-[0_30px_90px_rgba(0,0,0,0.85)] sm:gap-5 sm:p-8"
         style={{ borderColor: chestPalette.trim }}
       >
-        {stage === "void-chest" ? (
+        {stage === "void-sealed" ? (
           <>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/45 bg-purple-500/15 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-purple-300">
-              <Sparkles className="size-3.5" />
-              Ground is Shaking...
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="rounded border border-purple-400/40 bg-purple-500/20 px-2.5 py-0.5 font-mono text-xs font-semibold uppercase tracking-widest text-purple-200">
+                Nothing
+              </span>
+              <span className="font-mono text-[11px] text-purple-300/70">
+                Seal {voidClicks} / 3
+              </span>
+            </div>
 
             <button
               type="button"
-              onClick={handleTapVoidChest}
-              aria-label="Tap the Void Chest"
+              onClick={handleVoidChestClick}
+              aria-label="Tap the sealed Void Chest"
               className="group relative flex flex-col items-center justify-center gap-3 rounded-3xl p-4 focus:outline-none"
             >
               <div
@@ -543,51 +616,29 @@ export function AchievementChestOverlay({
               />
               <PixelChestSvg
                 rarity="unobtainable"
-                className="animate-chest-bob relative size-36 transition-transform duration-300 group-hover:scale-105 sm:size-44"
+                className={cn(
+                  "relative size-36 transition-transform duration-200 sm:size-44",
+                  voidShaking
+                    ? "animate-chest-shake"
+                    : "animate-chest-bob group-hover:scale-105"
+                )}
               />
               <span className="relative rounded-full border border-purple-400/50 bg-purple-500/20 px-4 py-1.5 font-mono text-xs font-semibold text-purple-200 transition-colors group-hover:bg-purple-500/30">
-                Tap Chest
+                {voidClicks === 0
+                  ? "Tap Chest"
+                  : voidClicks === 1
+                    ? "Tap Again (1/3)"
+                    : "One Last Tap (2/3)"}
               </span>
             </button>
-          </>
-        ) : stage === "void-crack" ? (
-          <>
-            <div className="flex items-center gap-2">
-              <span className="rounded border border-purple-400/40 bg-purple-500/20 px-2.5 py-0.5 font-mono text-xs font-semibold uppercase tracking-widest text-purple-200">
-                Unknown
-              </span>
-              <span className="rounded border border-zinc-600/50 bg-zinc-800/80 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-zinc-400">
-                Unknown
-              </span>
-            </div>
 
-            <div className="relative flex items-center justify-center py-2">
-              <div
-                className="pointer-events-none absolute inset-0 animate-pulse rounded-full blur-2xl"
-                style={{ backgroundColor: chestPalette.glowHex }}
-              />
-              <PixelChestSvg
-                rarity="unobtainable"
-                className="animate-void-tremor relative size-32 sm:size-40"
-              />
-            </div>
-
-            <div className="w-full rounded-xl border-2 border-purple-500/45 bg-[#0d0816] p-4 text-left font-mono text-xs leading-relaxed text-purple-100 sm:text-sm">
-              <p className="min-h-[3.2em]">
-                {fullHintText.slice(0, voidWarningTyped)}
-                {voidWarningTyped < fullHintText.length && (
-                  <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-purple-300 align-middle" />
-                )}
-              </p>
-            </div>
-
-            <Button
-              type="button"
-              onClick={handleOpenBigChest}
-              className="w-full bg-purple-600 font-semibold text-white hover:bg-purple-500"
-            >
-              Open This Chest Anyway
-            </Button>
+            {voidClicks > 0 && (
+              <div className="animate-in fade-in-0 zoom-in-95 w-full rounded-xl border-2 border-red-500/50 bg-[#12040a] p-3.5 text-center font-mono text-xs leading-relaxed shadow-[0_0_24px_rgba(239,68,68,0.25)] duration-200 sm:text-sm">
+                <p className="bg-gradient-to-r from-red-400 via-purple-400 to-red-400 bg-clip-text font-semibold text-transparent">
+                  {VOID_CLICK_WARNINGS[voidClicks] ?? VOID_CLICK_WARNINGS[1]}
+                </p>
+              </div>
+            )}
           </>
         ) : stage !== "revealed" ? (
           <>
@@ -624,7 +675,9 @@ export function AchievementChestOverlay({
 
             <p className="font-mono text-xs text-white/75">
               {stage === "shaking"
-                ? "Opening your reward..."
+                ? isUnobtainable
+                  ? "The void seal is breaking open...!"
+                  : "Opening your reward..."
                 : "Click the chest to open it!"}
             </p>
           </>
@@ -681,7 +734,7 @@ export function AchievementChestOverlay({
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  playTickSoundPlaceholder(playSound);
+                  playChestSelectSound(playSound);
                   onRedeem(pendingAchievement.id, false, false);
                 }}
                 className="flex-1"
@@ -691,7 +744,7 @@ export function AchievementChestOverlay({
               <Button
                 type="button"
                 onClick={() => {
-                  playTickSoundPlaceholder(playSound);
+                  playChestSelectSound(playSound);
                   onRedeem(pendingAchievement.id, true, true);
                 }}
                 className="flex-1 font-semibold"
@@ -704,8 +757,4 @@ export function AchievementChestOverlay({
       </div>
     </div>
   );
-}
-
-function playTickSoundPlaceholder(playSound: boolean) {
-  playChestSelectSound(playSound);
 }
