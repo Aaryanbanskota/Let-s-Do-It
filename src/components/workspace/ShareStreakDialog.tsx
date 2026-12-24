@@ -594,14 +594,15 @@ export function ShareStreakDialog({
                       Incoming Login Request
                     </p>
                     <p className="text-xs leading-relaxed text-muted-foreground">
-                      <strong className="text-foreground">
-                        {incomingDevice.deviceName}
-                      </strong>{" "}
-                      from{" "}
+                      This user is trying to log in to this account from{" "}
                       <strong className="text-foreground">
                         {incomingDevice.location}
                       </strong>{" "}
-                      is trying to log in to this account. Accept or decline?
+                      and is using{" "}
+                      <strong className="text-foreground">
+                        {incomingDevice.deviceName}
+                      </strong>
+                      .
                     </p>
                   </div>
 
@@ -623,7 +624,7 @@ export function ShareStreakDialog({
                       onClick={handleDeclineIncomingDevice}
                       className="flex-1"
                     >
-                      Decline
+                      Reject
                     </Button>
                     <Button
                       type="button"

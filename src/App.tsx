@@ -28,6 +28,7 @@ import { FloatingWorkspaceTool } from "@/components/workspace/FloatingWorkspaceT
 import { FocusView } from "@/components/workspace/FocusView";
 import { MotivationalCharacter } from "@/components/workspace/MotivationalCharacter";
 import { OnboardingTutorial } from "@/components/workspace/OnboardingTutorial";
+import { P2PLoginModal } from "@/components/workspace/P2PLoginModal";
 import { ProfileDialog } from "@/components/workspace/ProfileDialog";
 import { SeasonalOverlay } from "@/components/workspace/SeasonalOverlay";
 import { SessionCompleteOverlay } from "@/components/workspace/SessionCompleteOverlay";
@@ -198,9 +199,7 @@ export function App() {
       if (typeof window === "undefined") return null;
       return parseQrPayload(window.location.href);
     });
-  const [profileOpen, setProfileOpen] = useState(() =>
-    typeof window !== "undefined" ? Boolean(parseQrPayload(window.location.href)) : false
-  );
+  const [profileOpen, setProfileOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [toolOpen, setToolOpen] = useState(false);
   const [toolTab, setToolTab] = useState<"notes" | "todo">("notes");
@@ -931,19 +930,10 @@ export function App() {
 
           <ProfileDialog
             open={profileOpen}
-            onOpenChange={(nextOpen) => {
-              setProfileOpen(nextOpen);
-              if (!nextOpen && pendingQrTarget) {
-                setPendingQrTarget(null);
-              }
-            }}
-            initialSection={pendingQrTarget ? "import" : undefined}
-            pendingQrTarget={pendingQrTarget}
-            onClearPendingQr={() => {
-              setPendingQrTarget(null);
-              if (window.location.pathname === "/import") {
-                window.history.replaceState({}, "", "/dashboard");
-              }
+            onOpenChange={setProfileOpen}
+            onDetectedQr={(target) => {
+              setProfileOpen(false);
+              setPendingQrTarget(target);
             }}
             profile={store.state.profile}
             targetHours={store.state.targetHours}
@@ -954,6 +944,18 @@ export function App() {
             onResetData={store.resetAllData}
             onExportBackup={store.exportBackupJson}
             onImportBackup={store.importBackupJson}
+          />
+
+          <P2PLoginModal
+            target={pendingQrTarget}
+            playSound={store.state.profile.playSound}
+            onImportBackup={store.importBackupJson}
+            onClose={() => {
+              setPendingQrTarget(null);
+              if (window.location.pathname === "/import") {
+                window.history.replaceState({}, "", "/dashboard");
+              }
+            }}
           />
 
           <ShareStreakDialog
