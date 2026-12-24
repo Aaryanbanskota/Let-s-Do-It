@@ -305,3 +305,32 @@ html[data-snow-shaking="true"] [data-snow-shake-box] {
 .animate-achievement-emerge {
   animation: achievement-emerge 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+@keyframes void-tremor {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-4px, 2px, 0); }
+  30% { transform: translate3d(4px, -2px, 0); }
+  45% { transform: translate3d(-3px, -1px, 0); }
+  60% { transform: translate3d(3px, 2px, 0); }
+  75% { transform: translate3d(-2px, 1px, 0); }
+  90% { transform: translate3d(2px, -1px, 0); }
+}
+
+.animate-void-tremor {
+  animation: void-tremor 0.45s ease-in-out infinite;
+}
+
+@keyframes crack-spread {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-crack-spread {
+  animation: crack-spread 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

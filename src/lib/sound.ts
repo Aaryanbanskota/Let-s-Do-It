@@ -226,6 +226,68 @@ export function playChestOpenFanfare(enabled = true, highTier = false) {
   }
 }
 
+/** Deep ominous ground-shaking rumble for Unobtainable Void Chest */
+export function playVoidRumbleSound(enabled = true) {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(62, now);
+    osc.frequency.linearRampToValueAtTime(42, now + 1.1);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.06, now + 0.25);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 1.25);
+  } catch {
+    // Ignore audio errors
+  }
+}
+
+/** Sharp dimensional crack + eerie echo when the Void Chest fractures the screen */
+export function playVoidCrackSound(enabled = true) {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    // Sharp snap
+    const snapOsc = ctx.createOscillator();
+    const snapGain = ctx.createGain();
+    snapOsc.type = "sawtooth";
+    snapOsc.frequency.setValueAtTime(920, now);
+    snapOsc.frequency.exponentialRampToValueAtTime(110, now + 0.16);
+    snapGain.gain.setValueAtTime(0.08, now);
+    snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    snapOsc.connect(snapGain);
+    snapGain.connect(ctx.destination);
+    snapOsc.start(now);
+    snapOsc.stop(now + 0.19);
+
+    // Eerie low chord
+    [130.81, 155.56, 196].forEach((freq) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + 0.08);
+      gain.gain.setValueAtTime(0.04, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + 0.08);
+      osc.stop(now + 0.95);
+    });
+  } catch {
+    // Ignore audio errors
+  }
+}
+
 export type AmbientMode = "off" | "brown" | "rain";
 
 let ambientSource: AudioBufferSourceNode | null = null;
