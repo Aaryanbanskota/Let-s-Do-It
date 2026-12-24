@@ -1039,7 +1039,7 @@ export function App() {
                   store.state.profile.equippedAchievements ?? [];
                 const nextEquipped =
                   addToCard && !prevEquipped.includes(achievementId)
-                    ? [...prevEquipped, achievementId].slice(0, 6)
+                    ? [...prevEquipped, achievementId].slice(0, 4)
                     : prevEquipped;
 
                 store.updateProfile({

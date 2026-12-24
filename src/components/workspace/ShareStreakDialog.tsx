@@ -181,7 +181,7 @@ export function ShareStreakDialog({
     playTickSound(profile.playSound);
     const next = equippedIds.includes(id)
       ? equippedIds.filter((x) => x !== id)
-      : [...equippedIds, id].slice(0, 6);
+      : [...equippedIds, id].slice(0, 4);
     onUpdateProfile({ equippedAchievements: next });
   };
 
@@ -189,7 +189,7 @@ export function ShareStreakDialog({
     playTickSound(profile.playSound);
     const sortedBest = [...redeemedAchievements]
       .sort((a, b) => RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity])
-      .slice(0, 6)
+      .slice(0, 4)
       .map((a) => a.id);
     onUpdateProfile({ equippedAchievements: sortedBest });
   };
@@ -1024,7 +1024,7 @@ export function ShareStreakDialog({
                         </Button>
                       )}
                       <span className="text-[11px] text-muted-foreground">
-                        {equippedIds.length} / 6
+                        {equippedIds.length} / 4
                       </span>
                     </div>
                   </div>

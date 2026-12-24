@@ -132,7 +132,7 @@ export function ShareProfileCard({
   const equippedBadges = (profile.equippedAchievements ?? [])
     .map((id) => ACHIEVEMENTS_CATALOG.find((a) => a.id === id))
     .filter((a): a is NonNullable<typeof a> => Boolean(a))
-    .slice(0, 6);
+    .slice(0, 4);
 
   const gridColsClass =
     statMetrics.length === 1
@@ -379,19 +379,26 @@ export function ShareProfileCard({
         </div>
       )}
 
-      {/* Equipped Achievements Strip (Icons only, custom-scaled per icon) */}
+      {/* Equipped Achievements Strip (Max 4, big icons only, middle-only vertical dividers) */}
       {equippedBadges.length > 0 && (
         <div
           className={cn(
-            "flex flex-wrap items-center justify-center gap-3.5 border-t px-4 py-3.5",
+            "grid border-t",
+            equippedBadges.length === 1
+              ? "grid-cols-1"
+              : equippedBadges.length === 2
+                ? "grid-cols-2"
+                : equippedBadges.length === 3
+                  ? "grid-cols-3"
+                  : "grid-cols-4",
             isLight ? "border-black/[0.07]" : "border-white/[0.08]"
           )}
         >
-          {equippedBadges.map((ach) => (
+          {equippedBadges.map((ach, idx) => (
             <div
               key={ach.id}
               title={`${ach.title} — ${ach.description}`}
-              className="flex size-8 items-center justify-center overflow-visible transition-transform duration-200 hover:scale-110 sm:size-9"
+              className="relative flex h-16 items-center justify-center px-2 py-2 sm:h-[72px]"
             >
               <img
                 src={ach.iconSrc}
@@ -400,8 +407,17 @@ export function ShareProfileCard({
                   imageRendering: "pixelated",
                   transform: `scale(${ach.iconScale ?? 1})`,
                 }}
-                className="size-7 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)] sm:size-8"
+                className="size-11 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)] transition-transform duration-200 hover:scale-110 sm:size-12"
               />
+              {idx < equippedBadges.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "pointer-events-none absolute top-3.5 bottom-3.5 right-0 w-px",
+                    isLight ? "bg-black/[0.08]" : "bg-white/[0.1]"
+                  )}
+                />
+              )}
             </div>
           ))}
         </div>

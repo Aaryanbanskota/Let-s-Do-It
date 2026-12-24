@@ -34,15 +34,15 @@ interface ChestPalette {
 }
 
 const CHEST_PALETTES: Record<AchievementRarity, ChestPalette> = {
-  // Basic: Brown wooden chest
+  // Basic: True rustic wooden chest (no gold!)
   basic: {
-    bodyDark: "#78350f",
-    bodyMid: "#92400e",
-    lid: "#b45309",
-    trim: "#d97706",
-    trimLight: "#fbbf24",
-    lockKeyhole: "#451a03",
-    glowHex: "rgba(217, 119, 6, 0.45)",
+    bodyDark: "#4a2511",
+    bodyMid: "#6b381a",
+    lid: "#854823",
+    trim: "#3b1d0c",
+    trimLight: "#a1623b",
+    lockKeyhole: "#1f0e05",
+    glowHex: "rgba(161, 98, 59, 0.35)",
   },
   // Normal: Iron chest
   normal: {
@@ -94,6 +94,21 @@ const CHEST_PALETTES: Record<AchievementRarity, ChestPalette> = {
     lockKeyhole: "#2e1065",
     glowHex: "rgba(168, 85, 247, 0.6)",
   },
+};
+
+const TIER_HINT_LINES: Record<AchievementRarity, string> = {
+  basic:
+    "Hey! You just sparked something new. Want to peek inside this humble wooden chest?",
+  normal:
+    "Steady rhythm! An iron chest just arrived for your consistency—care to open it?",
+  rare:
+    "Whoa, something shimmering just surfaced! A diamond chest awaits you—take a look!",
+  very_rare:
+    "Incredible focus... a gleaming golden chest just appeared for a rare feat!",
+  extreme:
+    "The ground is shaking! A crimson chest of extreme discipline has been forged for you!",
+  unobtainable:
+    "Wait... how did this happen? A mythic void chest just tore through space for you...",
 };
 
 function PixelChestSvg({
@@ -164,11 +179,17 @@ export function AchievementChestOverlay({
   const [enterPhase, setEnterPhase] = useState<
     "hidden" | "character" | "bubble" | "chest"
   >("hidden");
+  const [typedCount, setTypedCount] = useState(0);
 
-  // Smooth staggered entrance: character -> speech bubble -> chest
+  const fullHintText = pendingAchievement
+    ? TIER_HINT_LINES[pendingAchievement.rarity]
+    : "";
+
+  // Smooth staggered entrance: character -> speech bubble -> typewriter text -> chest
   useEffect(() => {
     setStage("sitting");
     setEnterPhase("hidden");
+    setTypedCount(0);
     if (!pendingAchievement) return;
 
     let cancelled = false;
@@ -184,6 +205,8 @@ export function AchievementChestOverlay({
           });
 
     const timers: number[] = [];
+    let typeInterval: number | null = null;
+
     ready.then(() => {
       if (cancelled) return;
       timers.push(
@@ -191,33 +214,48 @@ export function AchievementChestOverlay({
           if (!cancelled) setEnterPhase("character");
         }, 40),
         window.setTimeout(() => {
-          if (!cancelled) setEnterPhase("bubble");
-        }, 380),
-        window.setTimeout(() => {
-          if (!cancelled) setEnterPhase("chest");
-        }, 720)
+          if (cancelled) return;
+          setEnterPhase("bubble");
+
+          // Typewriter animation inside the bubble
+          let idx = 0;
+          typeInterval = window.setInterval(() => {
+            if (cancelled) return;
+            idx += 2;
+            if (idx >= fullHintText.length) {
+              setTypedCount(fullHintText.length);
+              if (typeInterval !== null) window.clearInterval(typeInterval);
+              // Show chest right after text finishes typing
+              timers.push(
+                window.setTimeout(() => {
+                  if (!cancelled) setEnterPhase("chest");
+                }, 180)
+              );
+            } else {
+              setTypedCount(idx);
+            }
+          }, 26);
+        }, 380)
       );
     });
 
     return () => {
       cancelled = true;
       timers.forEach((id) => window.clearTimeout(id));
+      if (typeInterval !== null) window.clearInterval(typeInterval);
     };
-  }, [pendingAchievement?.id, pendingAchievement?.giver]);
+  }, [pendingAchievement?.id, pendingAchievement?.giver, fullHintText]);
 
   if (!pendingAchievement) return null;
 
   const giverMeta = ACHIEVEMENT_GIVERS[pendingAchievement.giver];
   const rarityMeta = RARITY_META[pendingAchievement.rarity];
   const chestPalette = CHEST_PALETTES[pendingAchievement.rarity];
-  const promptText =
-    pendingAchievement.giver === "developer"
-      ? "Hey, you have unlocked an achievement! Want to see what it is? Take this."
-      : giverMeta.promptLines[0];
 
   const showCharacter = enterPhase !== "hidden";
   const showBubble = enterPhase === "bubble" || enterPhase === "chest";
   const showChest = enterPhase === "chest";
+  const visibleHintText = fullHintText.slice(0, typedCount);
 
   const handleOpenSmallChest = () => {
     playTickSound(playSound);
@@ -237,7 +275,7 @@ export function AchievementChestOverlay({
     return (
       <div
         aria-live="polite"
-        className="pointer-events-none fixed bottom-14 left-2 z-30 flex items-end gap-2 select-none sm:bottom-0 sm:left-5 sm:gap-3 lg:left-16"
+        className="pointer-events-none fixed bottom-16 left-2 z-30 flex max-w-[calc(100vw-1rem)] items-end gap-2 select-none sm:bottom-0 sm:left-5 sm:gap-3 lg:left-16"
       >
         {/* Step 1: Character glides smoothly up */}
         <div
@@ -252,22 +290,22 @@ export function AchievementChestOverlay({
             src={giverMeta.characterSrc}
             alt={giverMeta.name}
             style={{ imageRendering: "pixelated" }}
-            className="h-28 w-auto object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.55)] sm:h-44 lg:h-52"
+            className="h-24 w-auto object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.55)] sm:h-40 lg:h-52"
           />
         </div>
 
-        {/* Step 2 & 3: Speech bubble then lively chest */}
-        <div className="flex flex-col items-start gap-2 pb-2 sm:pb-5">
+        {/* Step 2 & 3: Speech bubble with typewriter text, then lively chest */}
+        <div className="flex min-w-0 flex-col items-start gap-2 pb-1 sm:pb-5">
           <div
             className={cn(
-              "relative max-w-[calc(100vw-9.5rem)] origin-bottom-left border-2 bg-[#111114]/95 px-3 py-2 font-mono text-[11px] leading-relaxed text-zinc-100 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.8)] backdrop-blur-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:max-w-[270px] sm:px-3.5 sm:py-2.5 sm:text-xs",
+              "relative max-w-[calc(100vw-8.5rem)] origin-bottom-left border-2 bg-[#111114]/95 px-3 py-2 font-mono text-[11px] leading-relaxed text-zinc-100 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.8)] backdrop-blur-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:max-w-[285px] sm:px-3.5 sm:py-2.5 sm:text-xs",
               showBubble
                 ? "translate-y-0 scale-100 opacity-100"
                 : "translate-y-3 scale-90 opacity-0"
             )}
             style={{ borderColor: chestPalette.trim }}
           >
-            <div className="mb-0.5 flex items-center gap-1.5">
+            <div className="mb-0.5 flex flex-wrap items-center gap-1.5">
               <span
                 className="text-[10px] font-semibold uppercase tracking-wider"
                 style={{ color: chestPalette.trimLight }}
@@ -283,7 +321,12 @@ export function AchievementChestOverlay({
                 {rarityMeta.label}
               </span>
             </div>
-            <p className="text-white/95">{promptText}</p>
+            <p className="min-h-[2.5em] text-white/95">
+              {visibleHintText}
+              {showBubble && typedCount < fullHintText.length && (
+                <span className="ml-0.5 inline-block h-3 w-1.5 animate-pulse bg-white/80 align-middle" />
+              )}
+            </p>
             <span
               aria-hidden="true"
               className="absolute -bottom-2 left-4 h-2 w-2 border-r-2 border-b-2 bg-[#111114]"
@@ -297,7 +340,7 @@ export function AchievementChestOverlay({
             aria-label="Open unlocked achievement chest"
             title="Click to open your achievement chest!"
             className={cn(
-              "pointer-events-auto group relative flex items-center gap-2 rounded-xl border bg-black/50 px-2.5 py-1.5 backdrop-blur-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95",
+              "pointer-events-auto group relative flex items-center gap-2 rounded-xl border bg-black/55 px-2.5 py-1.5 backdrop-blur-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95",
               showChest
                 ? "translate-y-0 scale-100 opacity-100"
                 : "pointer-events-none translate-y-4 scale-75 opacity-0"
@@ -306,7 +349,7 @@ export function AchievementChestOverlay({
           >
             <PixelChestSvg
               rarity={pendingAchievement.rarity}
-              className="animate-chest-bob size-11 sm:size-13"
+              className="animate-chest-bob size-10 sm:size-13"
             />
             <span
               className="pr-1 font-mono text-[11px] font-semibold"
@@ -325,10 +368,10 @@ export function AchievementChestOverlay({
       role="dialog"
       aria-modal="true"
       aria-label="Achievement Unlocked"
-      className="fixed inset-0 z-70 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md animate-in fade-in-0 duration-300"
+      className="fixed inset-0 z-70 flex items-center justify-center bg-black/80 p-3 backdrop-blur-md animate-in fade-in-0 duration-300 sm:p-4"
     >
       <div
-        className="flex w-full max-w-md flex-col items-center gap-5 rounded-3xl border bg-[#121216]/95 p-6 text-center shadow-[0_30px_90px_rgba(0,0,0,0.85)] sm:p-8"
+        className="flex max-h-[92dvh] w-full max-w-md flex-col items-center gap-4 overflow-y-auto rounded-3xl border bg-[#121216]/95 p-5 text-center shadow-[0_30px_90px_rgba(0,0,0,0.85)] sm:gap-5 sm:p-8"
         style={{ borderColor: chestPalette.trim }}
       >
         {stage !== "revealed" ? (
@@ -356,7 +399,7 @@ export function AchievementChestOverlay({
               <PixelChestSvg
                 rarity={pendingAchievement.rarity}
                 className={cn(
-                  "relative size-36 transition-transform duration-300 sm:size-44",
+                  "relative size-32 transition-transform duration-300 sm:size-44",
                   stage === "shaking"
                     ? "animate-chest-shake"
                     : "animate-chest-bob group-hover:scale-105"
@@ -405,7 +448,7 @@ export function AchievementChestOverlay({
             </div>
 
             <div className="animate-in fade-in-0 slide-in-from-bottom-2 flex flex-col gap-1 duration-500">
-              <h3 className="font-heading text-3xl font-normal text-white">
+              <h3 className="font-heading text-2xl font-normal text-white sm:text-3xl">
                 {pendingAchievement.title}
               </h3>
               <p className="text-xs text-zinc-300 sm:text-sm">

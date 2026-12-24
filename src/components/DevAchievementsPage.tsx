@@ -66,7 +66,7 @@ export function DevAchievementsPage({
       : [...manualUnlocked, achId];
     const nextEquipped = equipped.includes(achId)
       ? equipped.filter((id) => id !== achId)
-      : [...equipped, achId].slice(0, 6);
+      : [...equipped, achId].slice(0, 4);
 
     onUpdateProfile({
       manualUnlockedAchievements: nextManual,

@@ -80,7 +80,7 @@ export async function downloadShareCardPng(params: {
   const equippedBadges = (profile.equippedAchievements ?? [])
     .map((id) => ACHIEVEMENTS_CATALOG.find((a) => a.id === id))
     .filter((a): a is NonNullable<typeof a> => Boolean(a))
-    .slice(0, 6);
+    .slice(0, 4);
 
   const colsCount =
     statMetrics.length === 1
@@ -98,7 +98,7 @@ export async function downloadShareCardPng(params: {
   const bannerH = 144;
   const headerBioH = 152;
   const statRowH = 76;
-  const badgesRowH = equippedBadges.length > 0 ? 50 : 0;
+  const badgesRowH = equippedBadges.length > 0 ? 74 : 0;
   const subjectsRowH = showSubjects ? 68 : 0;
   const cardH =
     10 + bannerH + headerBioH + statRows * statRowH + badgesRowH + subjectsRowH;
@@ -368,27 +368,27 @@ export async function downloadShareCardPng(params: {
       }))
     );
 
-    const badgeGap = 14;
-    const badgeSize = 30;
-    const totalBadgesW =
-      loadedBadges.length * badgeSize + (loadedBadges.length - 1) * badgeGap;
-    let bxCursor = cx + (cardW - totalBadgesW) / 2;
-    const byCenter = cursorY + badgesRowH / 2 - badgeSize / 2;
+    const cellW = cardW / loadedBadges.length;
+    const baseBadgeSize = 44;
 
-    loadedBadges.forEach(({ ach, img }) => {
+    loadedBadges.forEach(({ ach, img }, idx) => {
+      const cellX = cx + idx * cellW;
       if (img) {
         const s = ach.iconScale ?? 1;
-        const drawSize = badgeSize * s;
-        const offset = (badgeSize - drawSize) / 2;
-        ctx.drawImage(
-          img,
-          bxCursor + offset,
-          byCenter + offset,
-          drawSize,
-          drawSize
-        );
+        const drawSize = baseBadgeSize * s;
+        const dx = cellX + (cellW - drawSize) / 2;
+        const dy = cursorY + (badgesRowH - drawSize) / 2;
+        ctx.drawImage(img, dx, dy, drawSize, drawSize);
       }
-      bxCursor += badgeSize + badgeGap;
+      // Middle-only vertical divider (not touching top or bottom border)
+      if (idx < loadedBadges.length - 1) {
+        ctx.strokeStyle = dividerColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cellX + cellW, cursorY + 14);
+        ctx.lineTo(cellX + cellW, cursorY + badgesRowH - 14);
+        ctx.stroke();
+      }
     });
 
     cursorY += badgesRowH;
