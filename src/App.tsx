@@ -200,6 +200,9 @@ export function App() {
 
   const requireFullscreen = store.state.profile.requireFullscreen ?? true;
   const effectiveFullscreen = requireFullscreen ? isFullscreen : true;
+  const onboardingOpen =
+    effectiveFullscreen &&
+    !(store.state.profile.hasCompletedOnboarding ?? false);
   const customBg = store.state.profile.customBackground ?? null;
 
   const [pendingSession, setPendingSession] = useState<{
@@ -927,13 +930,10 @@ export function App() {
             onOpenProfileData={() => setProfileOpen(true)}
           />
 
-          <MotivationalCharacter />
+          {!onboardingOpen && <MotivationalCharacter />}
 
           <OnboardingTutorial
-            open={
-              effectiveFullscreen &&
-              !(store.state.profile.hasCompletedOnboarding ?? false)
-            }
+            open={onboardingOpen}
             targetHours={store.state.targetHours}
             onChangeTargetHours={store.setTargetHours}
             onSkip={() =>
