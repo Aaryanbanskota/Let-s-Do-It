@@ -576,10 +576,7 @@ export function App() {
               </span>
             </button>
 
-            <div
-              data-snow-surface
-              className="relative flex min-w-0 items-center gap-1 sm:gap-2.5"
-            >
+            <div className="flex min-w-0 items-center gap-1 sm:gap-2.5">
               {timer.isRunning && (
                 <button
                   type="button"
@@ -629,6 +626,7 @@ export function App() {
               {/* Headphone / Ambient Soundscape Toggle (Turns blue when headphones connected) */}
               <button
                 type="button"
+                data-snow-round
                 onClick={cycleAmbient}
                 title={
                   headphonesConnected
@@ -636,7 +634,7 @@ export function App() {
                     : `No headphones detected · Ambient Sound: ${ambientMode}`
                 }
                 className={cn(
-                  "flex shrink-0 items-center gap-1.5 rounded-full px-1.5 py-1.5 font-mono text-[11px] uppercase transition-colors sm:px-2.5",
+                  "relative flex shrink-0 items-center gap-1.5 rounded-full px-1.5 py-1.5 font-mono text-[11px] uppercase transition-colors sm:px-2.5",
                   headphonesConnected
                     ? "border border-blue-400/40 bg-blue-500/20 text-blue-400"
                     : ambientMode !== "off"
@@ -709,13 +707,14 @@ export function App() {
               <button
                 type="button"
                 data-tour="share"
+                data-snow-round
                 onClick={() => {
                   playTickSound(store.state.profile.playSound);
                   setShareOpen(true);
                 }}
                 aria-label="Share Streak"
                 title="Share Streak"
-                className="shrink-0 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground sm:p-2"
+                className="relative shrink-0 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground sm:p-2"
               >
                 <Share2 className="size-4" />
               </button>
@@ -723,11 +722,12 @@ export function App() {
               <div data-tour="tools" className="flex items-center gap-0.5 sm:gap-1">
                 <button
                   type="button"
+                  data-snow-round
                   onClick={() => openTool("notes")}
                   aria-label="Quick Notes (N)"
                   title="Quick Notes (N)"
                   className={cn(
-                    "shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/10 sm:p-2",
+                    "relative shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/10 sm:p-2",
                     toolOpen && toolTab === "notes"
                       ? "text-primary"
                       : "text-muted-foreground hover:text-foreground"
@@ -738,11 +738,12 @@ export function App() {
 
                 <button
                   type="button"
+                  data-snow-round
                   onClick={() => openTool("todo")}
                   aria-label="To-Do List (T)"
                   title="To-Do List (T)"
                   className={cn(
-                    "shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/10 sm:p-2",
+                    "relative shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/10 sm:p-2",
                     toolOpen && toolTab === "todo"
                       ? "text-primary"
                       : "text-muted-foreground hover:text-foreground"
@@ -754,14 +755,14 @@ export function App() {
 
               <button
                 type="button"
-                data-tour="share"
+                data-snow-round
                 onClick={() => {
                   playTickSound(store.state.profile.playSound);
                   setProfileOpen(true);
                 }}
                 aria-label="Profile & Settings"
                 title={store.state.profile.name}
-                className="rounded-full p-1.5 text-foreground/85 transition-colors hover:bg-white/10 hover:text-foreground"
+                className="relative rounded-full p-1.5 text-foreground/85 transition-colors hover:bg-white/10 hover:text-foreground"
               >
                 <UserCircle2 className="size-6" />
               </button>

@@ -185,25 +185,45 @@ html[data-christmas-snow="true"] [data-snow-surface]::after {
   content: "";
   pointer-events: none;
   position: absolute;
-  left: 8px;
-  right: 8px;
-  top: -2px;
+  left: 2px;
+  right: 2px;
+  top: -3px;
   z-index: 25;
-  height: var(--snow-height, 0px);
+  height: calc(var(--snow-height, 0px) * 1.6);
   opacity: var(--snow-opacity, 0);
-  border-radius: 9999px;
-  background:
-    radial-gradient(ellipse at 20% 50%, #ffffff 0%, #e2e8f0 65%, transparent 100%),
-    linear-gradient(180deg, #ffffff 0%, #e2e8f0 70%, rgba(226, 232, 240, 0) 100%);
-  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.25);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 20' preserveAspectRatio='none'%3E%3Cpath d='M0,10 Q15,0 30,9 T60,8 T90,10 T120,7 L120,16 Q105,20 90,15 Q75,11 60,16 Q45,20 30,15 Q15,11 0,16 Z' fill='%23f8fafc'/%3E%3C/svg%3E");
+  background-size: 96px 100%;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 2px 4px rgba(255, 255, 255, 0.22));
   transition:
     height 1.2s ease,
     opacity 0.9s ease,
     transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html[data-snow-shaking="true"] [data-snow-surface]::after {
-  transform: translate3d(0, 26px, 0);
+html[data-christmas-snow="true"] [data-snow-round]::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: -2px;
+  z-index: 25;
+  height: calc(var(--snow-height, 0px) * 1.45);
+  opacity: var(--snow-opacity, 0);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 20' preserveAspectRatio='none'%3E%3Cpath d='M2,16 C8,2 24,0 32,0 C40,0 56,2 62,16 C52,12 42,18 32,14 C22,10 12,18 2,16 Z' fill='%23f8fafc'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 2px 4px rgba(255, 255, 255, 0.25));
+  transition:
+    height 1.2s ease,
+    opacity 0.9s ease,
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-snow-shaking="true"] [data-snow-surface]::after,
+html[data-snow-shaking="true"] [data-snow-round]::after {
+  transform: translate3d(0, 28px, 0);
   opacity: 0 !important;
 }
 

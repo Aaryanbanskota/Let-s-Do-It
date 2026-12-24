@@ -36,7 +36,6 @@ export function SideNav({
   return (
     <aside
       data-tour="sidebar"
-      data-snow-surface
       aria-label="Mode switcher"
       className={cn(
         "fixed z-30 flex transition-all duration-300",
@@ -56,11 +55,12 @@ export function SideNav({
             type="button"
             onClick={() => onSelectPage(item.id)}
             aria-label={item.label}
-            className="group flex shrink-0 items-center gap-2 py-1 focus:outline-none lg:gap-3"
+            className="group relative flex shrink-0 items-center gap-2 py-1 focus:outline-none lg:gap-3"
           >
             <span
+              data-snow-round
               className={cn(
-                "block shrink-0 rounded-full transition-all duration-300",
+                "relative block shrink-0 rounded-full transition-all duration-300",
                 isActive
                   ? "size-2.5 bg-primary shadow-[0_0_12px_rgba(255,255,255,0.75)] scale-110 lg:size-3"
                   : "size-2 bg-foreground/45 group-hover:size-2.5 group-hover:bg-foreground/90"

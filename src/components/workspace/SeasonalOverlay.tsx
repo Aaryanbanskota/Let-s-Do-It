@@ -215,6 +215,37 @@ export function SeasonalOverlay({ enabled }: SeasonalOverlayProps) {
         })}
       </div>
 
+      {/* Growing Bottom Snowdrift / Mountain Bank (Christmas only) */}
+      {isChristmas && (
+        <div
+          aria-hidden="true"
+          style={{
+            transform: isShaking
+              ? "translate3d(0, 100%, 0)"
+              : `translate3d(0, ${Math.round((1 - snowLevel) * 100)}%, 0)`,
+            opacity: isShaking ? 0 : Math.min(0.95, snowLevel * 1.15),
+          }}
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-14 transition-all duration-1000 ease-out sm:h-20 lg:h-24"
+        >
+          <svg
+            viewBox="0 0 1440 120"
+            preserveAspectRatio="none"
+            className="h-full w-full"
+          >
+            {/* Back snow mountain layer */}
+            <path
+              d="M0,78 C180,22 320,96 520,52 C700,12 860,88 1060,44 C1220,10 1340,68 1440,38 L1440,120 L0,120 Z"
+              fill="rgba(226, 232, 240, 0.42)"
+            />
+            {/* Front fluffy snowdrift layer */}
+            <path
+              d="M0,92 C140,48 280,106 460,72 C640,38 780,104 980,68 C1160,34 1300,92 1440,64 L1440,120 L0,120 Z"
+              fill="rgba(248, 250, 252, 0.86)"
+            />
+          </svg>
+        </div>
+      )}
+
       {/* Corner Decorations (bottom-right, non-blocking) */}
       {(primaryDeco || innerDeco) && (
         <div
