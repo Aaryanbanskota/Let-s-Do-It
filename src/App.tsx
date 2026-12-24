@@ -517,7 +517,10 @@ export function App() {
           onEnterWorkspace={() => navigateTo("workspace", "dashboard")}
         />
       ) : (
-        <div className="relative flex h-dvh w-full flex-col overflow-hidden">
+        <div
+          data-snow-shake-box
+          className="relative flex h-dvh w-full flex-col overflow-hidden"
+        >
           {/* Adaptive Day/Night or Custom Image/GIF/Video Background */}
           <div className="pointer-events-none fixed inset-0 overflow-hidden bg-background">
             {customBg?.kind === "video" ? (
@@ -558,8 +561,9 @@ export function App() {
           <header className="relative z-20 flex items-center justify-between gap-2 px-3 pt-3 pb-2 sm:px-6 sm:pt-4">
             <button
               type="button"
+              data-snow-surface
               onClick={() => navigateTo("landing")}
-              className="flex shrink-0 items-center gap-2 text-left transition-opacity hover:opacity-80 sm:gap-2.5"
+              className="relative flex shrink-0 items-center gap-2 text-left transition-opacity hover:opacity-80 sm:gap-2.5"
               title="Back to Landing Page"
             >
               <img
@@ -572,7 +576,10 @@ export function App() {
               </span>
             </button>
 
-            <div className="flex min-w-0 items-center gap-1 sm:gap-2.5">
+            <div
+              data-snow-surface
+              className="relative flex min-w-0 items-center gap-1 sm:gap-2.5"
+            >
               {timer.isRunning && (
                 <button
                   type="button"

@@ -1,10 +1,17 @@
 export type SeasonalEventId = "christmas" | "dashain" | "halloween";
 
+export interface SeasonalDecoration {
+  src: string;
+  alt: string;
+  slot: "bottom-right" | "bottom-right-inner";
+}
+
 export interface SeasonalEventMeta {
   id: SeasonalEventId;
   label: string;
   windowLabel: string;
   characters: string[];
+  decorations: SeasonalDecoration[];
   quotes: string[];
 }
 
@@ -28,13 +35,20 @@ export const SEASONAL_EVENTS: Record<SeasonalEventId, SeasonalEventMeta> = {
     id: "christmas",
     label: "Christmas Event",
     windowLabel: "Dec 15 – Jan 2",
-    characters: [
-      "/images/character/christmas-santa.png",
-      "/images/character/christmas-reindeer.png",
-      "/images/character/christmas-snowman.png",
-      "/images/character/christmas-stocking.png",
-      "/images/character/christmas-tree.png",
-      "/images/character/christmas-tree-with-gifts.png",
+    // Speaking characters that pop up with motivational quotes
+    characters: ["/images/character/christmas-santa.png"],
+    // Ambient corner decorations
+    decorations: [
+      {
+        src: "/images/character/christmas-tree-with-gifts.png",
+        alt: "Christmas tree with gifts",
+        slot: "bottom-right",
+      },
+      {
+        src: "/images/character/christmas-snowman.png",
+        alt: "Snowman decoration",
+        slot: "bottom-right-inner",
+      },
     ],
     quotes: [
       "Ho ho ho! Stay focused—your hard work is the best gift to your future self.",
@@ -48,10 +62,13 @@ export const SEASONAL_EVENTS: Record<SeasonalEventId, SeasonalEventMeta> = {
     id: "dashain",
     label: "Dashain Event",
     windowLabel: "Mid-Oct (Ashwin Lunar)",
-    characters: [
-      "/images/character/dashain-student.png",
-      "/images/character/dashain-family-combo.png",
-      "/images/character/dashain-celebration-combo.png",
+    characters: ["/images/character/dashain-student.png"],
+    decorations: [
+      {
+        src: "/images/character/dashain-celebration-combo.png",
+        alt: "Dashain celebration",
+        slot: "bottom-right",
+      },
     ],
     quotes: [
       "Happy Dashain! May this festival bring clarity, strength, and focus.",
@@ -65,12 +82,21 @@ export const SEASONAL_EVENTS: Record<SeasonalEventId, SeasonalEventMeta> = {
     label: "Halloween Event",
     windowLabel: "Oct 25 – Nov 3",
     characters: [
-      "/images/character/halloween-pumpkin.png",
-      "/images/character/halloween-pumpkin-bat-skull.png",
       "/images/character/halloween-ghost-with-fire.png",
-      "/images/character/halloween-skull.png",
       "/images/character/halloween-zombie.png",
       "/images/character/halloween-orc.png",
+    ],
+    decorations: [
+      {
+        src: "/images/character/halloween-pumpkin-bat-skull.png",
+        alt: "Halloween pumpkin decoration",
+        slot: "bottom-right",
+      },
+      {
+        src: "/images/character/halloween-skull.png",
+        alt: "Halloween skull decoration",
+        slot: "bottom-right-inner",
+      },
     ],
     quotes: [
       "Don't let procrastination haunt you—start a focus block!",
@@ -82,13 +108,16 @@ export const SEASONAL_EVENTS: Record<SeasonalEventId, SeasonalEventMeta> = {
 };
 
 // Dashain (Ghatasthapana to Kojagrat Purnima) approximate Gregorian windows by year
-const DASHAIN_WINDOWS: Record<number, { start: [number, number]; end: [number, number] }> = {
-  2025: { start: [8, 22], end: [9, 6] },   // Sep 22 – Oct 6
-  2026: { start: [9, 11], end: [9, 24] },  // Oct 11 – Oct 24
-  2027: { start: [9, 1], end: [9, 15] },   // Oct 1 – Oct 15
-  2028: { start: [8, 19], end: [9, 3] },   // Sep 19 – Oct 3
-  2029: { start: [9, 8], end: [9, 22] },   // Oct 8 – Oct 22
-  2030: { start: [8, 27], end: [9, 11] },  // Sep 27 – Oct 11
+const DASHAIN_WINDOWS: Record<
+  number,
+  { start: [number, number]; end: [number, number] }
+> = {
+  2025: { start: [8, 22], end: [9, 6] }, // Sep 22 – Oct 6
+  2026: { start: [9, 11], end: [9, 24] }, // Oct 11 – Oct 24
+  2027: { start: [9, 1], end: [9, 15] }, // Oct 1 – Oct 15
+  2028: { start: [8, 19], end: [9, 3] }, // Sep 19 – Oct 3
+  2029: { start: [9, 8], end: [9, 22] }, // Oct 8 – Oct 22
+  2030: { start: [8, 27], end: [9, 11] }, // Sep 27 – Oct 11
 };
 
 function isWithinMonthDayRange(

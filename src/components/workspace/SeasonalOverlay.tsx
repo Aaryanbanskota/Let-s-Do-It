@@ -1,4 +1,8 @@
-import { getActiveSeasonalEvent } from "@/lib/seasonalEvents";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Snowflake } from "lucide-react";
+
+import { getActiveSeasonalEvent, SEASONAL_EVENTS } from "@/lib/seasonalEvents";
+import { cn } from "@/lib/utils";
 
 interface SeasonalOverlayProps {
   enabled: boolean;
@@ -33,64 +37,224 @@ const PARTICLES: ParticleConfig[] = [
 ];
 
 /**
- * Lightweight, GPU-accelerated pure-CSS seasonal atmosphere overlay.
- * Renders nothing when events are disabled or outside event windows.
+ * Lightweight, GPU-accelerated seasonal atmosphere overlay:
+ * - Renders falling snow (Christmas), festival sparkles (Dashain), or spooky embers (Halloween).
+ * - Accumulates snow caps on [data-snow-surface] elements during Christmas.
+ * - Supports shaking snow off via button click, rapid mouse wiggle, or phone shake.
+ * - Displays ambient corner decorations for the active event.
  */
 export function SeasonalOverlay({ enabled }: SeasonalOverlayProps) {
-  if (!enabled) return null;
-
-  const activeEvent = getActiveSeasonalEvent();
-  if (!activeEvent) return null;
-
+  const activeEvent = enabled ? getActiveSeasonalEvent() : null;
   const isChristmas = activeEvent === "christmas";
   const isHalloween = activeEvent === "halloween";
   const isDashain = activeEvent === "dashain";
 
+  const [snowLevel, setSnowLevel] = useState(0); // 0 to 1
+  const [isShaking, setIsShaking] = useState(false);
+
+  const lastShakeAtRef = useRef(0);
+  const mouseTrackRef = useRef<{
+    lastX: number;
+    lastDir: number;
+    flips: number;
+    windowStart: number;
+  }>({ lastX: 0, lastDir: 0, flips: 0, windowStart: 0 });
+
+  const triggerShake = useCallback(() => {
+    const now = Date.now();
+    if (now - lastShakeAtRef.current < 900) return;
+    lastShakeAtRef.current = now;
+
+    setIsShaking(true);
+    document.documentElement.setAttribute("data-snow-shaking", "true");
+
+    window.setTimeout(() => {
+      setSnowLevel(0);
+      setIsShaking(false);
+      document.documentElement.removeAttribute("data-snow-shaking");
+    }, 550);
+  }, []);
+
+  // Sync snow CSS variables to <html> during Christmas
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!isChristmas) {
+      root.removeAttribute("data-christmas-snow");
+      root.removeAttribute("data-snow-shaking");
+      root.style.removeProperty("--snow-height");
+      root.style.removeProperty("--snow-opacity");
+      return;
+    }
+
+    root.setAttribute("data-christmas-snow", "true");
+    root.style.setProperty("--snow-height", `${(snowLevel * 6.5).toFixed(1)}px`);
+    root.style.setProperty("--snow-opacity", `${(snowLevel * 0.92).toFixed(2)}`);
+  }, [isChristmas, snowLevel]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      const root = document.documentElement;
+      root.removeAttribute("data-christmas-snow");
+      root.removeAttribute("data-snow-shaking");
+      root.style.removeProperty("--snow-height");
+      root.style.removeProperty("--snow-opacity");
+    };
+  }, []);
+
+  // Gradually accumulate snow over time during Christmas
+  useEffect(() => {
+    if (!isChristmas) return;
+    const interval = window.setInterval(() => {
+      setSnowLevel((prev) => (prev >= 1 ? 1 : Math.min(1, prev + 0.12)));
+    }, 2500);
+    return () => window.clearInterval(interval);
+  }, [isChristmas]);
+
+  // Detect rapid mouse wiggle or mobile device shake to shake off snow
+  useEffect(() => {
+    if (!isChristmas || snowLevel < 0.15) return;
+
+    const onMouseMove = (e: MouseEvent) => {
+      const t = mouseTrackRef.current;
+      const dx = e.clientX - t.lastX;
+      t.lastX = e.clientX;
+      if (Math.abs(dx) < 14) return;
+      const dir = dx > 0 ? 1 : -1;
+      const now = performance.now();
+      if (now - t.windowStart > 500) {
+        t.windowStart = now;
+        t.flips = 0;
+        t.lastDir = dir;
+        return;
+      }
+      if (dir !== t.lastDir) {
+        t.flips += 1;
+        t.lastDir = dir;
+        if (t.flips >= 3) {
+          t.flips = 0;
+          triggerShake();
+        }
+      }
+    };
+
+    const onDeviceMotion = (e: DeviceMotionEvent) => {
+      const acc = e.accelerationIncludingGravity;
+      if (!acc) return;
+      const total =
+        Math.abs(acc.x ?? 0) + Math.abs(acc.y ?? 0) + Math.abs(acc.z ?? 0);
+      if (total > 28) {
+        triggerShake();
+      }
+    };
+
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
+    window.addEventListener("devicemotion", onDeviceMotion);
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("devicemotion", onDeviceMotion);
+    };
+  }, [isChristmas, snowLevel, triggerShake]);
+
+  if (!activeEvent) return null;
+
+  const eventMeta = SEASONAL_EVENTS[activeEvent];
+  const primaryDeco = eventMeta.decorations.find(
+    (d) => d.slot === "bottom-right"
+  );
+  const innerDeco = eventMeta.decorations.find(
+    (d) => d.slot === "bottom-right-inner"
+  );
+
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-10 overflow-hidden motion-reduce:hidden"
-    >
-      {/* Subtle top ambient tint */}
+    <>
+      {/* Particle Layer */}
       <div
-        className="absolute inset-x-0 top-0 h-40"
-        style={{
-          background: isChristmas
-            ? "linear-gradient(to bottom, rgba(186, 230, 253, 0.055), transparent)"
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-10 overflow-hidden motion-reduce:hidden"
+      >
+        {/* Subtle top ambient tint */}
+        <div
+          className="absolute inset-x-0 top-0 h-40"
+          style={{
+            background: isChristmas
+              ? "linear-gradient(to bottom, rgba(186, 230, 253, 0.055), transparent)"
+              : isDashain
+                ? "linear-gradient(to bottom, rgba(245, 158, 11, 0.06), transparent)"
+                : "linear-gradient(to bottom, rgba(139, 92, 246, 0.06), transparent)",
+          }}
+        />
+
+        {PARTICLES.map((p, idx) => {
+          const bgColor = isChristmas
+            ? "rgba(241, 245, 249, 0.9)"
             : isDashain
-              ? "linear-gradient(to bottom, rgba(245, 158, 11, 0.06), transparent)"
-              : "linear-gradient(to bottom, rgba(139, 92, 246, 0.06), transparent)",
-        }}
-      />
+              ? idx % 2 === 0
+                ? "rgba(251, 191, 36, 0.85)"
+                : "rgba(248, 113, 113, 0.75)"
+              : idx % 2 === 0
+                ? "rgba(251, 146, 60, 0.8)"
+                : "rgba(167, 139, 250, 0.75)";
 
-      {PARTICLES.map((p, idx) => {
-        const bgColor = isChristmas
-          ? "rgba(241, 245, 249, 0.9)"
-          : isDashain
-            ? idx % 2 === 0
-              ? "rgba(251, 191, 36, 0.85)"
-              : "rgba(248, 113, 113, 0.75)"
-            : idx % 2 === 0
-              ? "rgba(251, 146, 60, 0.8)"
-              : "rgba(167, 139, 250, 0.75)";
+          return (
+            <span
+              key={idx}
+              style={{
+                left: p.left,
+                width: `${p.size}px`,
+                height: `${p.size}px`,
+                opacity: p.opacity,
+                backgroundColor: bgColor,
+                animation: `${
+                  isHalloween || isDashain ? "seasonal-rise" : "seasonal-fall"
+                } ${p.duration} linear ${p.delay} infinite`,
+              }}
+              className="absolute rounded-full will-change-transform"
+            />
+          );
+        })}
+      </div>
 
-        return (
-          <span
-            key={idx}
-            style={{
-              left: p.left,
-              width: `${p.size}px`,
-              height: `${p.size}px`,
-              opacity: p.opacity,
-              backgroundColor: bgColor,
-              animation: `${
-                isHalloween || isDashain ? "seasonal-rise" : "seasonal-fall"
-              } ${p.duration} linear ${p.delay} infinite`,
-            }}
-            className="absolute rounded-full will-change-transform"
-          />
-        );
-      })}
-    </div>
+      {/* Corner Decorations (bottom-right, non-blocking) */}
+      {(primaryDeco || innerDeco) && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed right-2 bottom-16 z-10 flex items-end gap-1 select-none sm:right-4 sm:bottom-0 sm:gap-2"
+        >
+          {innerDeco && (
+            <img
+              src={innerDeco.src}
+              alt={innerDeco.alt}
+              style={{ imageRendering: "pixelated" }}
+              className="hidden h-16 w-auto object-contain opacity-90 drop-shadow-[0_10px_20px_rgba(0,0,0,0.45)] sm:block sm:h-20 lg:h-24"
+            />
+          )}
+          {primaryDeco && (
+            <img
+              src={primaryDeco.src}
+              alt={primaryDeco.alt}
+              style={{ imageRendering: "pixelated" }}
+              className="h-16 w-auto object-contain opacity-95 drop-shadow-[0_12px_24px_rgba(0,0,0,0.5)] sm:h-28 lg:h-36"
+            />
+          )}
+        </div>
+      )}
+
+      {/* Subtle Shake-to-Clear Snow Pill (appears when snow accumulates) */}
+      {isChristmas && snowLevel >= 0.24 && (
+        <button
+          type="button"
+          onClick={triggerShake}
+          title="Shake snow off (or wiggle mouse / shake phone)"
+          className={cn(
+            "animate-in fade-in-0 slide-in-from-top-2 fixed top-14 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-zinc-950/85 px-3 py-1 font-mono text-[10px] text-white/85 shadow-lg backdrop-blur-md transition-all duration-200 hover:bg-zinc-900 hover:text-white sm:top-16 sm:text-[11px]",
+            isShaking && "scale-95 opacity-60"
+          )}
+        >
+          <Snowflake className="size-3 text-sky-300" />
+          <span>Shake snow</span>
+        </button>
+      )}
+    </>
   );
 }
