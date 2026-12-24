@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  BookOpen,
   Check,
   ChevronDown,
   ChevronRight,
@@ -28,15 +27,6 @@ interface SubjectsViewProps {
   onDeleteSubject: (id: string) => void;
 }
 
-const SUBJECT_COLORS = [
-  "#3b82f6",
-  "#10b981",
-  "#f59e0b",
-  "#ec4899",
-  "#8b5cf6",
-  "#06b6d4",
-];
-
 /**
  * Subjects view: user chooses whether and how many hours to set as a Weekly Goal (no auto-5h).
  */
@@ -52,7 +42,6 @@ export function SubjectsView({
   const [search, setSearch] = useState("");
   const [addingSubject, setAddingSubject] = useState(autoOpenAdd);
   const [subjectName, setSubjectName] = useState("");
-  const [subjectColor, setSubjectColor] = useState(SUBJECT_COLORS[0]);
   const [goalHoursDraft, setGoalHoursDraft] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [addingTopicFor, setAddingTopicFor] = useState<string | null>(null);
@@ -65,9 +54,8 @@ export function SubjectsView({
   const handleSaveSubject = (e: React.FormEvent) => {
     e.preventDefault();
     if (!subjectName.trim()) return;
-    onAddSubject(subjectName, subjectColor, goalHoursDraft * 60);
+    onAddSubject(subjectName, "#3b82f6", goalHoursDraft * 60);
     setSubjectName("");
-    setSubjectColor(SUBJECT_COLORS[0]);
     setGoalHoursDraft(0);
     setAddingSubject(false);
   };
@@ -87,32 +75,13 @@ export function SubjectsView({
           onSubmit={handleSaveSubject}
           className="animate-in fade-in-0 slide-in-from-top-2 duration-200 flex flex-wrap items-center gap-3 rounded-xl border border-border/60 bg-background/70 p-2.5 backdrop-blur-md"
         >
-          <div className="flex items-center gap-2 pl-1">
-            <BookOpen className="size-4 shrink-0" style={{ color: subjectColor }} />
-            <Input
-              value={subjectName}
-              onChange={(e) => setSubjectName(e.target.value)}
-              placeholder="Subject name"
-              autoFocus
-              className="h-9 min-w-40 flex-1 border-0 bg-transparent focus-visible:ring-0"
-            />
-          </div>
-          <div className="flex items-center gap-1.5" role="group" aria-label="Subject color">
-            {SUBJECT_COLORS.map((col) => (
-              <button
-                key={col}
-                type="button"
-                onClick={() => setSubjectColor(col)}
-                aria-label={`Select color ${col}`}
-                className={`size-4 rounded-full transition-transform ${
-                  subjectColor === col
-                    ? "scale-125 ring-2 ring-white/80 ring-offset-1 ring-offset-background"
-                    : "opacity-65 hover:opacity-100"
-                }`}
-                style={{ backgroundColor: col }}
-              />
-            ))}
-          </div>
+          <Input
+            value={subjectName}
+            onChange={(e) => setSubjectName(e.target.value)}
+            placeholder="Subject name"
+            autoFocus
+            className="h-9 min-w-48 flex-1 border-0 bg-transparent focus-visible:ring-0"
+          />
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] text-muted-foreground">
               Weekly goal (optional):
@@ -219,16 +188,7 @@ export function SubjectsView({
                     ) : (
                       <ChevronRight className="size-3.5 text-muted-foreground" />
                     )}
-                    <span
-                      className="flex size-6 shrink-0 items-center justify-center rounded-md border border-white/10"
-                      style={{ backgroundColor: `${sub.color || "#3b82f6"}22` }}
-                    >
-                      <BookOpen
-                        className="size-3.5"
-                        style={{ color: sub.color || "#3b82f6" }}
-                      />
-                    </span>
-                    <span className="truncate text-sm font-medium">{sub.name}</span>
+                    <span className="text-sm font-medium">{sub.name}</span>
                     <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                       {formatMinutesAsHoursMins(sub.minutesStudied)}
                     </span>

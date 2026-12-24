@@ -1,17 +1,6 @@
 import { useMemo, useState } from "react";
-import {
-  BarChart3,
-  BookOpen,
-  CalendarDays,
-  Clock,
-  Flame,
-  Maximize2,
-  Target,
-  Trophy,
-  X,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
 
-import { NumericStepper } from "@/components/ui/numeric-stepper";
 import { formatDateKey, formatMinutesAsHoursMins } from "@/hooks/useStudyStore";
 import { playTickSound } from "@/lib/sound";
 import { cn } from "@/lib/utils";
@@ -39,8 +28,7 @@ interface AnalyticsViewProps {
   onChangeTargetHours: (hours: number) => void;
 }
 
-type FocusedPanel = "trends" | "activity" | null;
-type TrendRange = "month" | "week";
+type RhythmTab = "day" | "summary";
 
 const MONTH_NAMES = [
   "January",
@@ -57,7 +45,30 @@ const MONTH_NAMES = [
   "December",
 ];
 
-const SHORT_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+function formatLongDate(dateKey: string): string {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  if (!y || !m || !d) return dateKey;
+  const dt = new Date(y, m - 1, d);
+  return `${d} ${MONTH_NAMES[m - 1]} ${WEEKDAY_NAMES[dt.getDay()]}`;
+}
+
+function formatRhythmHeaderDate(dateKey: string, todayKey: string): string {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  if (!y || !m || !d) return dateKey;
+  const dt = new Date(y, m - 1, d);
+  const base = `${d} ${MONTH_NAMES[m - 1]} · ${WEEKDAY_NAMES[dt.getDay()]}`;
+  return dateKey === todayKey ? `Today · ${base}` : base;
+}
 
 function buildSmoothSvgPath(pts: { x: number; y: number }[]): string {
   if (pts.length === 0) return "";
@@ -73,11 +84,12 @@ function buildSmoothSvgPath(pts: { x: number; y: number }[]): string {
 }
 
 /**
- * Redesigned Analytics Dashboard:
- * - Hero KPI strip (Today, Total Studied, Streak, Best Day)
- * - Daily Goal ring + interactive Target Hours stepper
- * - Interactive Focus Trends (This Month smooth area curve with live hover crosshair OR Last 7 Days bars)
- * - Subject Breakdown progress bars + 18-Week Activity Heatmap with legend
+ * Clean, spacious editorial Analytics view modeled after the reference layout:
+ * - Transparent over the workspace background with crisp typographic hierarchy
+ * - Overview + Most/Least Productive on top-left
+ * - Daily Rhythm 24h clock ring + Day/Summary toggle on bottom-left
+ * - Interactive Monthly Trends curve with month switcher on top-right
+ * - Streak + Target progress bar + Annual Activity heatmap on bottom-right
  */
 export function AnalyticsView({
   stats,
@@ -87,24 +99,114 @@ export function AnalyticsView({
   playSound,
   onChangeTargetHours,
 }: AnalyticsViewProps) {
-  const [focusedPanel, setFocusedPanel] = useState<FocusedPanel>(null);
-  const [trendRange, setTrendRange] = useState<TrendRange>("month");
+  const now = new Date();
+  const [viewYear, setViewYear] = useState(now.getFullYear());
+  const [viewMonth, setViewMonth] = useState(now.getMonth());
+  const [activityYear, setActivityYear] = useState(now.getFullYear());
+  const [rhythmTab, setRhythmTab] = useState<RhythmTab>("day");
+  const [rhythmDayOffset, setRhythmDayOffset] = useState(0);
   const [hoveredDayIdx, setHoveredDayIdx] = useState<number | null>(null);
-  const [hoveredHeatmapCell, setHoveredHeatmapCell] = useState<{
-    date: string;
-    minutes: number;
+  const [hoveredActivityCell, setHoveredActivityCell] = useState<{
+    key: string;
+    mins: number;
   } | null>(null);
 
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  // Compute Most Productive, Least Productive, and Weekly Growth
+  const { mostProductive, leastProductive, weeklyGrowthLabel } = useMemo(() => {
+    const entries = Array.from(stats.byDate.entries()).filter(([, m]) => m > 0);
+    entries.sort((a, b) => b[1] - a[1]);
 
+    const most = entries[0]
+      ? { date: formatLongDate(entries[0][0]), mins: entries[0][1] }
+      : null;
+    const least =
+      entries.length > 1
+        ? {
+            date: formatLongDate(entries[entries.length - 1][0]),
+            mins: entries[entries.length - 1][1],
+          }
+        : null;
+
+    let thisWeekMins = 0;
+    let prevWeekMins = 0;
+    for (let i = 0; i < 7; i++) {
+      const d1 = new Date();
+      d1.setDate(d1.getDate() - i);
+      thisWeekMins += stats.byDate.get(formatDateKey(d1)) ?? 0;
+
+      const d2 = new Date();
+      d2.setDate(d2.getDate() - (i + 7));
+      prevWeekMins += stats.byDate.get(formatDateKey(d2)) ?? 0;
+    }
+
+    let growth = "0%";
+    if (prevWeekMins > 0) {
+      const pct = Math.round(((thisWeekMins - prevWeekMins) / prevWeekMins) * 100);
+      growth = `${pct >= 0 ? "+" : ""}${pct}%`;
+    } else if (thisWeekMins > 0) {
+      growth = "+100%";
+    }
+
+    return {
+      mostProductive: most,
+      leastProductive: least,
+      weeklyGrowthLabel: growth,
+    };
+  }, [stats.byDate]);
+
+  // Selected day for Daily Rhythm
+  const selectedRhythmDate = useMemo(() => {
+    const dt = new Date();
+    dt.setDate(dt.getDate() + rhythmDayOffset);
+    return formatDateKey(dt);
+  }, [rhythmDayOffset]);
+
+  const selectedDayMinutes = stats.byDate.get(selectedRhythmDate) ?? 0;
+  const selectedDaySessions = useMemo(
+    () => sessions.filter((s) => s.dateKey === selectedRhythmDate),
+    [sessions, selectedRhythmDate]
+  );
+  const selectedDayPercent = Math.min(
+    100,
+    Math.round((selectedDayMinutes / Math.max(60, stats.targetMinutes)) * 100)
+  );
+
+  // Subject summary for Daily Rhythm -> Summary tab
+  const summaryRows = useMemo(() => {
+    const bySub = new Map<string, number>();
+    let general = 0;
+    for (const s of sessions) {
+      if (s.subjectId) {
+        bySub.set(s.subjectId, (bySub.get(s.subjectId) ?? 0) + s.minutes);
+      } else {
+        general += s.minutes;
+      }
+    }
+    const items = subjects
+      .map((sub) => ({
+        id: sub.id,
+        name: sub.name,
+        minutes: bySub.get(sub.id) ?? sub.minutesStudied,
+      }))
+      .filter((r) => r.minutes > 0);
+    if (general > 0) {
+      items.push({ id: "general", name: "General Study", minutes: general });
+    }
+    items.sort((a, b) => b.minutes - a.minutes);
+    const total = items.reduce((sum, r) => sum + r.minutes, 0) || 1;
+    return items.slice(0, 4).map((r) => ({
+      ...r,
+      pct: Math.round((r.minutes / total) * 100),
+    }));
+  }, [sessions, subjects]);
+
+  // Monthly Trends SVG data
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
   const chartData = useMemo(
     () =>
       Array.from({ length: daysInMonth }, (_, i) => {
         const day = i + 1;
-        const key = formatDateKey(new Date(year, month, day));
+        const key = formatDateKey(new Date(viewYear, viewMonth, day));
         const mins = stats.byDate.get(key) ?? 0;
         return {
           day,
@@ -113,34 +215,17 @@ export function AnalyticsView({
           hrs: Number((mins / 60).toFixed(2)),
         };
       }),
-    [daysInMonth, month, stats.byDate, year]
+    [daysInMonth, stats.byDate, viewMonth, viewYear]
   );
 
-  const weeklyBars = useMemo(() => {
-    return Array.from({ length: 7 }, (_, i) => {
-      const dt = new Date();
-      dt.setDate(dt.getDate() - (6 - i));
-      const key = formatDateKey(dt);
-      const mins = stats.byDate.get(key) ?? 0;
-      return {
-        label: SHORT_WEEKDAYS[dt.getDay()],
-        dateKey: key,
-        mins,
-        hrs: Number((mins / 60).toFixed(1)),
-        isToday: i === 6,
-      };
-    });
-  }, [stats.byDate]);
-
-  const weeklyMaxMins = Math.max(60, ...weeklyBars.map((b) => b.mins));
-
-  const maxHrs = Math.max(2, ...chartData.map((p) => Math.ceil(p.hrs * 2) / 2));
+  const rawMaxHrs = Math.max(4, ...chartData.map((p) => p.hrs));
+  const maxHrs = Math.ceil(rawMaxHrs / 4) * 4; // 4h, 8h, 12h, 16h...
   const W = 720;
-  const H = 220;
-  const PAD_L = 42;
-  const PAD_R = 16;
-  const PAD_T = 20;
-  const PAD_B = 28;
+  const H = 210;
+  const PAD_L = 38;
+  const PAD_R = 14;
+  const PAD_T = 16;
+  const PAD_B = 26;
   const plotW = W - PAD_L - PAD_R;
   const plotH = H - PAD_T - PAD_B;
 
@@ -159,772 +244,618 @@ export function AnalyticsView({
   const activeHover =
     hoveredDayIdx !== null ? coords[hoveredDayIdx] ?? null : null;
 
-  const radius = 54;
-  const circumference = 2 * Math.PI * radius;
-  const ringOffset =
-    circumference - (stats.completionPercent / 100) * circumference;
+  const stepMonth = (delta: number) => {
+    playTickSound(playSound);
+    const next = new Date(viewYear, viewMonth + delta, 1);
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth());
+    setHoveredDayIdx(null);
+  };
 
-  // Subject breakdown from sessions (fallback to subject.minutesStudied if no sessions)
-  const subjectBreakdown = useMemo(() => {
-    const bySub = new Map<string, { minutes: number; count: number }>();
-    let generalMins = 0;
-    let generalCount = 0;
+  // Daily Rhythm 24h Clock Ring geometry
+  const ringR = 54;
+  const ringCirc = 2 * Math.PI * ringR;
+  const ringOffset = ringCirc - (selectedDayPercent / 100) * ringCirc;
+  const dotAngleRad = ((selectedDayPercent / 100) * 360 - 90) * (Math.PI / 180);
+  const dotX = 72 + ringR * Math.cos(dotAngleRad);
+  const dotY = 72 + ringR * Math.sin(dotAngleRad);
 
-    for (const s of sessions) {
-      if (s.subjectId) {
-        const cur = bySub.get(s.subjectId) ?? { minutes: 0, count: 0 };
-        cur.minutes += s.minutes;
-        cur.count += 1;
-        bySub.set(s.subjectId, cur);
-      } else {
-        generalMins += s.minutes;
-        generalCount += 1;
+  // Target bar (allows > 100% display like 300% in reference)
+  const rawTargetPct = Math.round(
+    (stats.todayMinutes / Math.max(60, stats.targetMinutes)) * 100
+  );
+  const targetDiffMins = stats.todayMinutes - stats.targetMinutes;
+
+  // Annual Activity Grid (53 weeks x 7 days for activityYear)
+  const annualGrid = useMemo(() => {
+    const jan1 = new Date(activityYear, 0, 1);
+    const startOffset = jan1.getDay();
+    const dec31 = new Date(activityYear, 11, 31);
+    const totalDays =
+      Math.round((dec31.getTime() - jan1.getTime()) / 86_400_000) + 1;
+    const totalCells = Math.ceil((startOffset + totalDays) / 7) * 7;
+
+    return Array.from({ length: totalCells }, (_, idx) => {
+      const dayIndex = idx - startOffset;
+      if (dayIndex < 0 || dayIndex >= totalDays) {
+        return null;
       }
-    }
-
-    const rows = subjects
-      .map((sub) => {
-        const entry = bySub.get(sub.id);
-        const mins = entry ? entry.minutes : sub.minutesStudied;
-        return {
-          id: sub.id,
-          name: sub.name,
-          color: sub.color || "#3b82f6",
-          minutes: mins,
-          count: entry?.count ?? 0,
-        };
-      })
-      .filter((r) => r.minutes > 0);
-
-    if (generalMins > 0) {
-      rows.push({
-        id: "general",
-        name: "General Study",
-        color: "#a1a1aa",
-        minutes: generalMins,
-        count: generalCount,
-      });
-    }
-
-    rows.sort((a, b) => b.minutes - a.minutes);
-    const total = rows.reduce((sum, r) => sum + r.minutes, 0) || 1;
-    return rows.map((r) => ({
-      ...r,
-      percent: Math.round((r.minutes / total) * 100),
-    }));
-  }, [sessions, subjects]);
-
-  // 126 days (18 weeks x 7 days) heatmap
-  const heatmapCells = useMemo(() => {
-    return Array.from({ length: 126 }, (_, i) => {
-      const dt = new Date();
-      dt.setDate(dt.getDate() - (125 - i));
+      const dt = new Date(activityYear, 0, 1 + dayIndex);
       const key = formatDateKey(dt);
       const mins = stats.byDate.get(key) ?? 0;
       return { key, mins };
     });
-  }, [stats.byDate]);
-
-  const activeDaysInHeatmap = heatmapCells.filter((c) => c.mins > 0).length;
-
-  const openPanel = (panel: FocusedPanel) => {
-    playTickSound(playSound);
-    setFocusedPanel(panel);
-  };
+  }, [activityYear, stats.byDate]);
 
   return (
     <div className="relative h-full w-full overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-3 py-4 pb-24 sm:px-6 lg:pb-8">
-        {/* Top Hero KPI Strip */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          <div className="rounded-2xl border border-white/10 bg-zinc-950/55 p-4 backdrop-blur-xl transition-colors hover:border-white/20">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                Today&apos;s Focus
-              </span>
-              <span className="flex size-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                <Clock className="size-3.5" />
-              </span>
-            </div>
-            <p className="mt-2.5 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
-              {formatMinutesAsHoursMins(stats.todayMinutes)}
+      <div className="mx-auto grid min-h-full w-full max-w-7xl grid-cols-1 gap-10 px-4 py-5 pb-24 sm:px-8 lg:grid-cols-2 lg:gap-14 lg:py-8 lg:pb-10">
+        {/* LEFT COLUMN: Overview + Most/Least Productive + Daily Rhythm */}
+        <div className="flex flex-col justify-between gap-10">
+          {/* Overview */}
+          <div className="flex flex-col gap-7">
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+              Overview
             </p>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
-              {stats.completionPercent}% of {targetHours}h daily goal
-            </p>
-          </div>
 
-          <div className="rounded-2xl border border-white/10 bg-zinc-950/55 p-4 backdrop-blur-xl transition-colors hover:border-white/20">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                Total Studied
-              </span>
-              <span className="flex size-7 items-center justify-center rounded-lg bg-blue-500/15 text-blue-400">
-                <BarChart3 className="size-3.5" />
-              </span>
-            </div>
-            <p className="mt-2.5 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
-              {stats.totalHoursSpent}h
-            </p>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
-              {sessions.length} logged {sessions.length === 1 ? "session" : "sessions"}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-zinc-950/55 p-4 backdrop-blur-xl transition-colors hover:border-white/20">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                Current Streak
-              </span>
-              <span className="flex size-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
-                <Flame className="size-3.5" />
-              </span>
-            </div>
-            <p className="mt-2.5 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
-              {stats.streak}d
-            </p>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
-              Avg {formatMinutesAsHoursMins(stats.dailyAverageMinutes)} / active day
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-zinc-950/55 p-4 backdrop-blur-xl transition-colors hover:border-white/20">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                Peak Day
-              </span>
-              <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
-                <Trophy className="size-3.5" />
-              </span>
-            </div>
-            <p className="mt-2.5 truncate text-lg font-semibold tracking-tight sm:text-xl">
-              {stats.mostProductiveLabel}
-            </p>
-            <p className="mt-1.5 truncate font-mono text-[11px] text-muted-foreground">
-              Last: {stats.lastProductiveLabel}
-            </p>
-          </div>
-        </div>
-
-        {/* Middle Bento Row: Daily Goal Ring + Interactive Focus Trends */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_1fr]">
-          {/* Daily Goal & Target Control Card */}
-          <div className="flex flex-col justify-between gap-5 rounded-2xl border border-white/10 bg-zinc-950/55 p-5 backdrop-blur-xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Target className="size-4 text-primary" />
-                <h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                  Daily Rhythm
-                </h3>
+            <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+              <div>
+                <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                  {stats.totalHoursSpent}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">Total Hours</p>
               </div>
-              <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                {stats.todayKey}
-              </span>
+              <div>
+                <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                  {formatMinutesAsHoursMins(stats.dailyAverageMinutes)}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">Daily Average</p>
+              </div>
+              <div>
+                <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                  {weeklyGrowthLabel}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">Weekly Growth</p>
+              </div>
+              <div>
+                <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                  {formatMinutesAsHoursMins(stats.totalMinutesAll)}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">Lifetime Total</p>
+              </div>
             </div>
 
-            <div className="flex items-center justify-center py-1">
-              <div className="relative flex size-36 items-center justify-center">
-                <svg className="size-36 -rotate-90" viewBox="0 0 128 128">
-                  <circle
-                    cx="64"
-                    cy="64"
-                    r={radius}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeOpacity="0.12"
-                    strokeWidth="9"
-                  />
-                  <circle
-                    cx="64"
-                    cy="64"
-                    r={radius}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="9"
-                    strokeLinecap="round"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={ringOffset}
+            {/* Most Productive / Least Productive */}
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              <div className="flex flex-col gap-2">
+                <div className="bg-white/[0.06] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                  Most Productive
+                </div>
+                <p className="text-sm font-medium">
+                  {mostProductive ? mostProductive.date : "No sessions yet"}
+                </p>
+                <p className="font-mono text-xs text-muted-foreground">
+                  {mostProductive ? formatMinutesAsHoursMins(mostProductive.mins) : "0m"}
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <div className="bg-white/[0.06] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                  Least Productive
+                </div>
+                <p className="text-sm font-medium">
+                  {leastProductive
+                    ? leastProductive.date
+                    : mostProductive
+                      ? mostProductive.date
+                      : "No sessions yet"}
+                </p>
+                <p className="font-mono text-xs text-muted-foreground">
+                  {leastProductive
+                    ? formatMinutesAsHoursMins(leastProductive.mins)
+                    : mostProductive
+                      ? formatMinutesAsHoursMins(mostProductive.mins)
+                      : "0m"}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Daily Rhythm */}
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+                Daily Rhythm
+              </p>
+
+              <div className="flex items-center gap-3">
+                <div className="flex items-center rounded-full border border-white/15 bg-white/[0.06] p-0.5 font-mono text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTickSound(playSound);
+                      setRhythmTab("day");
+                    }}
                     className={cn(
-                      "transition-all duration-700",
-                      stats.completionPercent >= 100
-                        ? "text-emerald-400"
-                        : "text-primary"
+                      "rounded-full px-3 py-0.5 transition-colors",
+                      rhythmTab === "day"
+                        ? "bg-white text-black font-semibold"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
-                  />
-                </svg>
-                <div className="absolute flex flex-col items-center">
-                  <span className="font-mono text-3xl font-bold tracking-tight">
-                    {stats.completionPercent}%
+                  >
+                    Day
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTickSound(playSound);
+                      setRhythmTab("summary");
+                    }}
+                    className={cn(
+                      "rounded-full px-3 py-0.5 transition-colors",
+                      rhythmTab === "summary"
+                        ? "bg-white text-black font-semibold"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    Summary
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5 text-xs text-foreground/90">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTickSound(playSound);
+                      setRhythmDayOffset((d) => d - 1);
+                    }}
+                    aria-label="Previous day"
+                    className="rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    <ChevronLeft className="size-3.5" />
+                  </button>
+                  <span className="min-w-36 text-center text-xs font-medium">
+                    {formatRhythmHeaderDate(selectedRhythmDate, stats.todayKey)}
                   </span>
-                  <span className="font-mono text-[10px] text-muted-foreground">
-                    of {targetHours}h
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTickSound(playSound);
+                      setRhythmDayOffset((d) => Math.min(0, d + 1));
+                    }}
+                    disabled={rhythmDayOffset >= 0}
+                    aria-label="Next day"
+                    className="rounded p-1 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30"
+                  >
+                    <ChevronRight className="size-3.5" />
+                  </button>
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Daily Target
+            {rhythmTab === "day" ? (
+              <div className="flex flex-wrap items-center gap-8">
+                {/* 24h Clock Ring */}
+                <div className="relative flex size-40 shrink-0 items-center justify-center">
+                  <svg className="size-40" viewBox="0 0 144 144">
+                    {/* Cardinal 24h clock markers */}
+                    <text
+                      x="72"
+                      y="10"
+                      textAnchor="middle"
+                      className="fill-muted-foreground font-mono text-[8px]"
+                    >
+                      00
+                    </text>
+                    <text
+                      x="136"
+                      y="75"
+                      textAnchor="middle"
+                      className="fill-muted-foreground font-mono text-[8px]"
+                    >
+                      06
+                    </text>
+                    <text
+                      x="72"
+                      y="140"
+                      textAnchor="middle"
+                      className="fill-muted-foreground font-mono text-[8px]"
+                    >
+                      12
+                    </text>
+                    <text
+                      x="8"
+                      y="75"
+                      textAnchor="middle"
+                      className="fill-muted-foreground font-mono text-[8px]"
+                    >
+                      18
+                    </text>
+
+                    {/* Outer track */}
+                    <circle
+                      cx="72"
+                      cy="72"
+                      r={ringR}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeOpacity="0.14"
+                      strokeWidth="11"
+                    />
+                    {/* Progress arc */}
+                    <circle
+                      cx="72"
+                      cy="72"
+                      r={ringR}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="11"
+                      strokeLinecap="butt"
+                      strokeDasharray={ringCirc}
+                      strokeDashoffset={ringOffset}
+                      transform="rotate(-90 72 72)"
+                      className="text-foreground/85 transition-all duration-700"
+                    />
+                    {/* Inner ring */}
+                    <circle
+                      cx="72"
+                      cy="72"
+                      r="42"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeOpacity="0.25"
+                      strokeWidth="1.5"
+                    />
+                    {/* Indicator dot on progress tip */}
+                    {selectedDayPercent > 0 && (
+                      <circle cx={dotX} cy={dotY} r="3" fill="#ffffff" />
+                    )}
+                  </svg>
+
+                  <span className="absolute font-mono text-2xl font-bold tracking-tight tabular-nums">
+                    {selectedDayPercent}%
+                  </span>
+                </div>
+
+                {/* Inline numeric breakdown beside the ring */}
+                <div className="flex flex-wrap items-baseline gap-5 font-mono">
+                  <div>
+                    <p className="text-lg font-semibold tabular-nums">
+                      {formatMinutesAsHoursMins(selectedDayMinutes)}
+                    </p>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                      Studied
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-semibold tabular-nums">
+                      {selectedDaySessions.length}
+                    </p>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                      Sessions
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-semibold tabular-nums">
+                      {formatMinutesAsHoursMins(stats.targetMinutes)}
+                    </p>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                      Goal
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3 py-2">
+                {summaryRows.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    No subject study data logged yet.
+                  </p>
+                ) : (
+                  summaryRows.map((row) => (
+                    <div key={row.id} className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium">{row.name}</span>
+                        <span className="font-mono text-muted-foreground">
+                          {formatMinutesAsHoursMins(row.minutes)} · {row.pct}%
+                        </span>
+                      </div>
+                      <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className="h-full rounded-full bg-white/80 transition-all duration-500"
+                          style={{ width: `${Math.max(3, row.pct)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: Monthly Trends + Streak/Target + Annual Activity */}
+        <div className="flex flex-col justify-between gap-8">
+          {/* Monthly Trends */}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => stepMonth(-1)}
+                  aria-label="Previous month"
+                  className="rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <ChevronLeft className="size-3.5" />
+                </button>
+                <span className="min-w-28 text-center text-xs font-medium">
+                  {MONTH_NAMES[viewMonth]} {viewYear}
                 </span>
-                <NumericStepper
-                  value={targetHours}
-                  min={1}
-                  max={16}
-                  suffix="h"
-                  onChange={(val) => {
-                    playTickSound(playSound);
-                    onChangeTargetHours(val);
-                  }}
-                  className="h-8 bg-background/60"
-                  inputClassName="w-8 text-xs"
-                />
+                <button
+                  type="button"
+                  onClick={() => stepMonth(1)}
+                  aria-label="Next month"
+                  className="rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <ChevronRight className="size-3.5" />
+                </button>
               </div>
 
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+                Monthly Trends
+              </p>
+            </div>
+
+            <div className="relative select-none">
+              <svg
+                viewBox={`0 0 ${W} ${H}`}
+                className="h-52 w-full overflow-visible sm:h-56"
+                onMouseLeave={() => setHoveredDayIdx(null)}
+              >
+                <defs>
+                  <linearGradient id="refTrendGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.34" />
+                    <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+
+                {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+                  const y = PAD_T + plotH - ratio * plotH;
+                  const val = Math.round(ratio * maxHrs);
+                  return (
+                    <text
+                      key={ratio}
+                      x={PAD_L - 10}
+                      y={y + 4}
+                      textAnchor="end"
+                      className="fill-muted-foreground font-mono text-[10px]"
+                    >
+                      {val}h
+                    </text>
+                  );
+                })}
+
+                <path d={areaPath} fill="url(#refTrendGrad)" />
+                <path
+                  d={smoothLine}
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="2"
+                />
+
+                {coords.map((c, idx) => {
+                  const showTick =
+                    c.day <= 9 || c.day % 2 === 1 || idx === hoveredDayIdx;
+                  if (!showTick) return null;
+                  return (
+                    <text
+                      key={c.day}
+                      x={c.x}
+                      y={H - 5}
+                      textAnchor="middle"
+                      className={cn(
+                        "font-mono text-[9px]",
+                        idx === hoveredDayIdx
+                          ? "fill-foreground font-semibold"
+                          : "fill-muted-foreground"
+                      )}
+                    >
+                      {c.day}
+                    </text>
+                  );
+                })}
+
+                {activeHover && (
+                  <g>
+                    <line
+                      x1={activeHover.x}
+                      y1={PAD_T}
+                      x2={activeHover.x}
+                      y2={PAD_T + plotH}
+                      stroke="rgba(255,255,255,0.45)"
+                      strokeWidth="1"
+                    />
+                    <circle
+                      cx={activeHover.x}
+                      cy={activeHover.y}
+                      r="4.5"
+                      fill="#ffffff"
+                    />
+                  </g>
+                )}
+
+                {coords.map((c, idx) => (
+                  <rect
+                    key={c.day}
+                    x={c.x - plotW / (daysInMonth * 2)}
+                    y={PAD_T}
+                    width={plotW / daysInMonth}
+                    height={plotH}
+                    fill="transparent"
+                    onMouseEnter={() => setHoveredDayIdx(idx)}
+                  />
+                ))}
+              </svg>
+
+              {activeHover && (
                 <div
-                  className={cn(
-                    "h-full rounded-full transition-all duration-500",
-                    stats.completionPercent >= 100
-                      ? "bg-emerald-400"
-                      : "bg-primary"
-                  )}
+                  style={{
+                    left: `${Math.min(72, Math.max(8, (activeHover.x / W) * 100))}%`,
+                  }}
+                  className="pointer-events-none absolute top-2 rounded-lg border border-white/15 bg-zinc-950/90 px-3 py-1.5 font-mono text-xs text-white shadow-xl backdrop-blur-md"
+                >
+                  <span>{activeHover.dateKey}</span>
+                  <span className="ml-2 text-white/75">
+                    {formatMinutesAsHoursMins(activeHover.mins)}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Streak Days & Target Bar */}
+          <div className="grid grid-cols-[120px_1fr] items-center gap-8">
+            <div className="text-center">
+              <p className="text-4xl font-semibold tracking-tight tabular-nums">
+                {stats.streak}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">Streak days</p>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <div className="flex flex-col items-center">
+                <div className="group flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTickSound(playSound);
+                      onChangeTargetHours(Math.max(1, targetHours - 1));
+                    }}
+                    aria-label="Decrease target hours"
+                    className="rounded p-0.5 text-muted-foreground opacity-50 transition-opacity hover:text-foreground group-hover:opacity-100"
+                  >
+                    <Minus className="size-3.5" />
+                  </button>
+                  <span className="text-xl font-semibold tabular-nums">
+                    {targetHours}h
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTickSound(playSound);
+                      onChangeTargetHours(Math.min(16, targetHours + 1));
+                    }}
+                    aria-label="Increase target hours"
+                    className="rounded p-0.5 text-muted-foreground opacity-50 transition-opacity hover:text-foreground group-hover:opacity-100"
+                  >
+                    <Plus className="size-3.5" />
+                  </button>
+                </div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                  Target
+                </span>
+              </div>
+
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-white transition-all duration-500"
                   style={{ width: `${stats.completionPercent}%` }}
                 />
               </div>
 
-              <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground">
-                <span>{formatMinutesAsHoursMins(stats.todayMinutes)} done</span>
+              <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
+                <span>{formatMinutesAsHoursMins(stats.todayMinutes)}</span>
+                <span className="text-foreground/85">{rawTargetPct}%</span>
                 <span>
-                  {stats.remainingMinutes === 0
-                    ? "Goal reached!"
-                    : `${formatMinutesAsHoursMins(stats.remainingMinutes)} left`}
+                  {targetDiffMins >= 0
+                    ? `+${formatMinutesAsHoursMins(targetDiffMins)}`
+                    : `-${formatMinutesAsHoursMins(Math.abs(targetDiffMins))}`}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Interactive Focus Trends Card */}
-          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-zinc-950/55 p-5 backdrop-blur-xl">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                  Focus Trends
-                </p>
-                <p className="mt-0.5 text-sm font-medium">
-                  {trendRange === "month"
-                    ? `${MONTH_NAMES[month]} ${year}`
-                    : "Last 7 Days"}
-                </p>
-              </div>
+          {/* Annual Activity */}
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+                Annual Activity
+              </p>
 
-              <div className="flex items-center gap-2">
-                <div className="flex items-center rounded-full border border-white/10 bg-white/5 p-0.5 font-mono text-[11px]">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-1.5 text-xs">
                   <button
                     type="button"
                     onClick={() => {
                       playTickSound(playSound);
-                      setTrendRange("month");
+                      setActivityYear((y) => y - 1);
                     }}
-                    className={cn(
-                      "rounded-full px-3 py-1 transition-colors",
-                      trendRange === "month"
-                        ? "bg-white text-black font-semibold"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
+                    aria-label="Previous year"
+                    className="rounded p-0.5 text-muted-foreground hover:text-foreground"
                   >
-                    Month
+                    <ChevronLeft className="size-3.5" />
                   </button>
+                  <span className="font-mono text-xs">{activityYear}</span>
                   <button
                     type="button"
                     onClick={() => {
                       playTickSound(playSound);
-                      setTrendRange("week");
+                      setActivityYear((y) => y + 1);
                     }}
-                    className={cn(
-                      "rounded-full px-3 py-1 transition-colors",
-                      trendRange === "week"
-                        ? "bg-white text-black font-semibold"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
+                    aria-label="Next year"
+                    className="rounded p-0.5 text-muted-foreground hover:text-foreground"
                   >
-                    7 Days
+                    <ChevronRight className="size-3.5" />
                   </button>
                 </div>
 
-                {trendRange === "month" && (
-                  <button
-                    type="button"
-                    onClick={() => openPanel("trends")}
-                    aria-label="Expand monthly trends"
-                    className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    <Maximize2 className="size-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {trendRange === "month" ? (
-              <div className="relative select-none">
-                <svg
-                  viewBox={`0 0 ${W} ${H}`}
-                  className="h-52 w-full overflow-visible sm:h-56"
-                  onMouseLeave={() => setHoveredDayIdx(null)}
-                >
-                  <defs>
-                    <linearGradient id="inlineTrendGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="currentColor" stopOpacity="0.32" />
-                      <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-
-                  {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-                    const y = PAD_T + plotH - ratio * plotH;
-                    const labelVal = (ratio * maxHrs).toFixed(1).replace(/\.0$/, "");
-                    return (
-                      <g key={ratio}>
-                        <line
-                          x1={PAD_L}
-                          y1={y}
-                          x2={W - PAD_R}
-                          y2={y}
-                          stroke="currentColor"
-                          strokeOpacity="0.08"
-                          strokeDasharray="3 3"
-                        />
-                        <text
-                          x={PAD_L - 10}
-                          y={y + 4}
-                          textAnchor="end"
-                          className="fill-muted-foreground font-mono text-[10px]"
-                        >
-                          {labelVal}h
-                        </text>
-                      </g>
-                    );
-                  })}
-
-                  <path d={areaPath} fill="url(#inlineTrendGrad)" className="text-primary" />
-                  <path
-                    d={smoothLine}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    className="text-primary"
-                  />
-
-                  {coords.map((c, idx) => {
-                    const showLabel =
-                      c.day === 1 ||
-                      c.day === daysInMonth ||
-                      c.day % 5 === 0 ||
-                      idx === hoveredDayIdx;
-                    if (!showLabel) return null;
-                    return (
-                      <text
-                        key={c.day}
-                        x={c.x}
-                        y={H - 6}
-                        textAnchor="middle"
-                        className={cn(
-                          "font-mono text-[10px]",
-                          idx === hoveredDayIdx
-                            ? "fill-foreground font-semibold"
-                            : "fill-muted-foreground"
-                        )}
-                      >
-                        {c.day}
-                      </text>
-                    );
-                  })}
-
-                  {activeHover && (
-                    <g>
-                      <line
-                        x1={activeHover.x}
-                        y1={PAD_T}
-                        x2={activeHover.x}
-                        y2={PAD_T + plotH}
-                        stroke="rgba(255,255,255,0.4)"
-                        strokeWidth="1"
-                      />
-                      <circle
-                        cx={activeHover.x}
-                        cy={activeHover.y}
-                        r="5"
-                        fill="#ffffff"
-                      />
-                    </g>
-                  )}
-
-                  {coords.map((c, idx) => (
-                    <rect
-                      key={c.day}
-                      x={c.x - plotW / (daysInMonth * 2)}
-                      y={PAD_T}
-                      width={plotW / daysInMonth}
-                      height={plotH}
-                      fill="transparent"
-                      onMouseEnter={() => setHoveredDayIdx(idx)}
-                    />
-                  ))}
-                </svg>
-
-                {activeHover && (
-                  <div
-                    style={{
-                      left: `${Math.min(72, Math.max(10, (activeHover.x / W) * 100))}%`,
-                    }}
-                    className="pointer-events-none absolute top-2 rounded-xl border border-white/15 bg-zinc-900/95 px-3 py-2 text-xs shadow-xl backdrop-blur-md"
-                  >
-                    <p className="font-mono font-semibold text-white">
-                      {activeHover.dateKey}
-                    </p>
-                    <p className="mt-0.5 font-mono text-white/75">
-                      {formatMinutesAsHoursMins(activeHover.mins)} ({activeHover.hrs.toFixed(1)}h)
-                    </p>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="flex h-52 items-end justify-between gap-2 pt-4 sm:h-56 sm:gap-4">
-                {weeklyBars.map((bar) => {
-                  const pct = Math.max(6, Math.round((bar.mins / weeklyMaxMins) * 100));
-                  return (
-                    <div
-                      key={bar.dateKey}
-                      className="group flex h-full flex-1 flex-col items-center justify-end gap-2"
-                    >
-                      <span className="font-mono text-[10px] text-muted-foreground opacity-80 transition-opacity group-hover:opacity-100">
-                        {bar.mins > 0 ? formatMinutesAsHoursMins(bar.mins) : "0m"}
-                      </span>
-                      <div className="flex h-36 w-full max-w-10 items-end rounded-lg bg-white/[0.04] p-1">
-                        <div
-                          style={{ height: `${bar.mins > 0 ? pct : 4}%` }}
-                          className={cn(
-                            "w-full rounded-md transition-all duration-500",
-                            bar.mins === 0
-                              ? "bg-white/10"
-                              : bar.isToday
-                                ? "bg-emerald-400"
-                                : "bg-primary/80 group-hover:bg-primary"
-                          )}
-                        />
-                      </div>
-                      <span
-                        className={cn(
-                          "font-mono text-[11px]",
-                          bar.isToday
-                            ? "font-semibold text-emerald-400"
-                            : "text-muted-foreground"
-                        )}
-                      >
-                        {bar.label}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Bottom Bento Row: Subject Distribution + 18-Week Activity Heatmap */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {/* Subject Breakdown Card */}
-          <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-zinc-950/55 p-5 backdrop-blur-xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <BookOpen className="size-4 text-blue-400" />
-                <h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                  Subject Breakdown
-                </h3>
-              </div>
-              <span className="font-mono text-[11px] text-muted-foreground">
-                {subjectBreakdown.length}{" "}
-                {subjectBreakdown.length === 1 ? "category" : "categories"}
-              </span>
-            </div>
-
-            {subjectBreakdown.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-white/10 py-10 text-center">
-                <BookOpen className="size-6 text-muted-foreground/50" />
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Complete a focus session to see your subject time distribution.
-                </p>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3.5">
-                {subjectBreakdown.slice(0, 6).map((item) => (
-                  <div key={item.id} className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="size-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: item.color }}
-                        />
-                        <span className="truncate font-medium">{item.name}</span>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-muted-foreground">
-                        <span>{formatMinutesAsHoursMins(item.minutes)}</span>
-                        <span className="w-8 text-right text-foreground/80">
-                          {item.percent}%
-                        </span>
-                      </div>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{
-                          width: `${Math.max(3, item.percent)}%`,
-                          backgroundColor: item.color,
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* 18-Week Activity Heatmap Card */}
-          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-zinc-950/55 p-5 backdrop-blur-xl">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <CalendarDays className="size-4 text-emerald-400" />
-                <h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                  Consistency Heatmap
-                </h3>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  {activeDaysInHeatmap} active days
-                </span>
-                <button
-                  type="button"
-                  onClick={() => openPanel("activity")}
-                  aria-label="Expand activity heatmap"
-                  className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <Maximize2 className="size-3.5" />
-                </button>
+                <div className="flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
+                  <span>Less</span>
+                  <span className="size-2.5 rounded-[2px] bg-white/[0.08]" />
+                  <span className="size-2.5 rounded-[2px] bg-white/30" />
+                  <span className="size-2.5 rounded-[2px] bg-white/60" />
+                  <span className="size-2.5 rounded-[2px] bg-white" />
+                  <span>More</span>
+                </div>
               </div>
             </div>
 
             <div
-              className="grid grid-cols-18 gap-1.5"
-              onMouseLeave={() => setHoveredHeatmapCell(null)}
+              className="grid grid-flow-col grid-rows-7 gap-1 overflow-x-auto pb-1"
+              onMouseLeave={() => setHoveredActivityCell(null)}
             >
-              {heatmapCells.map((cell) => {
-                const level =
-                  cell.mins === 0
-                    ? "bg-white/10 hover:bg-white/20"
-                    : cell.mins < 45
-                      ? "bg-emerald-500/35 hover:bg-emerald-500/50"
-                      : cell.mins < 120
-                        ? "bg-emerald-500/65 hover:bg-emerald-500/80"
-                        : "bg-emerald-400 hover:bg-emerald-300";
-                return (
+              {annualGrid.map((cell, idx) =>
+                cell === null ? (
+                  <div key={`pad-${idx}`} className="size-2.5 sm:size-3" />
+                ) : (
                   <div
                     key={cell.key}
-                    onMouseEnter={() =>
-                      setHoveredHeatmapCell({ date: cell.key, minutes: cell.mins })
-                    }
+                    onMouseEnter={() => setHoveredActivityCell(cell)}
                     title={`${cell.key}: ${formatMinutesAsHoursMins(cell.mins)}`}
                     className={cn(
-                      "aspect-square rounded-[3px] transition-colors",
-                      level
+                      "size-2.5 rounded-[2px] transition-colors sm:size-3",
+                      cell.mins === 0
+                        ? "bg-white/[0.06] hover:bg-white/20"
+                        : cell.mins < 60
+                          ? "bg-white/35"
+                          : cell.mins < 180
+                            ? "bg-white/65"
+                            : "bg-white"
                     )}
                   />
-                );
-              })}
+                )
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 font-mono text-[10px] text-muted-foreground">
-              <span>
-                {hoveredHeatmapCell
-                  ? `${hoveredHeatmapCell.date}: ${formatMinutesAsHoursMins(hoveredHeatmapCell.minutes)}`
-                  : "Last 18 weeks · Hover any square"}
-              </span>
-              <div className="flex items-center gap-1.5">
-                <span>Less</span>
-                <span className="size-2.5 rounded-[2px] bg-white/10" />
-                <span className="size-2.5 rounded-[2px] bg-emerald-500/35" />
-                <span className="size-2.5 rounded-[2px] bg-emerald-500/65" />
-                <span className="size-2.5 rounded-[2px] bg-emerald-400" />
-                <span>More</span>
-              </div>
-            </div>
+            {hoveredActivityCell && (
+              <p className="font-mono text-[10px] text-muted-foreground">
+                {hoveredActivityCell.key}:{" "}
+                {formatMinutesAsHoursMins(hoveredActivityCell.mins)}
+              </p>
+            )}
           </div>
         </div>
       </div>
-
-      {/* Expanded Overlay for Trends or Activity */}
-      {focusedPanel !== null && (
-        <div
-          onClick={() => setFocusedPanel(null)}
-          className="animate-in fade-in-0 fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md duration-200 sm:p-6"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="animate-in zoom-in-95 relative w-full max-w-4xl rounded-2xl border border-white/15 bg-zinc-950/95 p-5 text-white shadow-2xl backdrop-blur-2xl duration-200 sm:p-8"
-          >
-            <div className="mb-6 flex items-center justify-between">
-              <span className="text-sm font-medium text-white/85">
-                {focusedPanel === "trends"
-                  ? `Monthly Trends — ${MONTH_NAMES[month]} ${year}`
-                  : `Consistency Heatmap — Last 18 Weeks (${year})`}
-              </span>
-              <button
-                type="button"
-                onClick={() => setFocusedPanel(null)}
-                aria-label="Close overlay"
-                className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-white/70 transition-colors hover:text-white"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            {focusedPanel === "trends" && (
-              <div className="relative select-none">
-                <svg
-                  viewBox={`0 0 ${W} ${H}`}
-                  className="h-64 w-full overflow-visible"
-                  onMouseLeave={() => setHoveredDayIdx(null)}
-                >
-                  <defs>
-                    <linearGradient id="overlayTrendGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#ffffff" stopOpacity="0.32" />
-                      <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-
-                  {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-                    const y = PAD_T + plotH - ratio * plotH;
-                    const labelVal = (ratio * maxHrs).toFixed(1).replace(/\.0$/, "");
-                    return (
-                      <g key={ratio}>
-                        <line
-                          x1={PAD_L}
-                          y1={y}
-                          x2={W - PAD_R}
-                          y2={y}
-                          stroke="rgba(255,255,255,0.08)"
-                          strokeDasharray="3 3"
-                        />
-                        <text
-                          x={PAD_L - 10}
-                          y={y + 4}
-                          textAnchor="end"
-                          className="fill-white/50 font-mono text-[10px]"
-                        >
-                          {labelVal}h
-                        </text>
-                      </g>
-                    );
-                  })}
-
-                  <path d={areaPath} fill="url(#overlayTrendGrad)" />
-                  <path
-                    d={smoothLine}
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth="2.5"
-                  />
-
-                  {coords.map((c) => (
-                    <text
-                      key={c.day}
-                      x={c.x}
-                      y={H - 6}
-                      textAnchor="middle"
-                      className="fill-white/50 font-mono text-[10px]"
-                    >
-                      {c.day}
-                    </text>
-                  ))}
-
-                  {activeHover && (
-                    <g>
-                      <line
-                        x1={activeHover.x}
-                        y1={PAD_T}
-                        x2={activeHover.x}
-                        y2={PAD_T + plotH}
-                        stroke="rgba(255,255,255,0.45)"
-                        strokeWidth="1"
-                      />
-                      <circle
-                        cx={activeHover.x}
-                        cy={activeHover.y}
-                        r="5"
-                        fill="#ffffff"
-                      />
-                    </g>
-                  )}
-
-                  {coords.map((c, idx) => (
-                    <rect
-                      key={c.day}
-                      x={c.x - plotW / (daysInMonth * 2)}
-                      y={PAD_T}
-                      width={plotW / daysInMonth}
-                      height={plotH}
-                      fill="transparent"
-                      onMouseEnter={() => setHoveredDayIdx(idx)}
-                    />
-                  ))}
-                </svg>
-
-                {activeHover && (
-                  <div
-                    style={{
-                      left: `${Math.min(76, Math.max(8, (activeHover.x / W) * 100))}%`,
-                    }}
-                    className="pointer-events-none absolute top-4 rounded-xl border border-white/15 bg-zinc-900/95 px-4 py-2.5 text-xs shadow-xl backdrop-blur-md"
-                  >
-                    <p className="font-mono font-semibold text-white">
-                      {activeHover.dateKey}
-                    </p>
-                    <p className="mt-1 font-mono text-white/75">
-                      {formatMinutesAsHoursMins(activeHover.mins)} ({activeHover.hrs.toFixed(1)}h)
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {focusedPanel === "activity" && (
-              <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-18 gap-1.5">
-                  {heatmapCells.map((cell) => {
-                    const level =
-                      cell.mins === 0
-                        ? "bg-white/10"
-                        : cell.mins < 45
-                          ? "bg-emerald-500/35"
-                          : cell.mins < 120
-                            ? "bg-emerald-500/65"
-                            : "bg-emerald-400";
-                    return (
-                      <div
-                        key={cell.key}
-                        title={`${cell.key}: ${formatMinutesAsHoursMins(cell.mins)}`}
-                        className={`aspect-square rounded-[3px] ${level}`}
-                      />
-                    );
-                  })}
-                </div>
-                <p className="font-mono text-xs text-white/60">
-                  {activeDaysInHeatmap} active days in the last 18 weeks
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
