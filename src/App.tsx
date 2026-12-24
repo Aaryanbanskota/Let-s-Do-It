@@ -36,6 +36,7 @@ import { SeasonalOverlay } from "@/components/workspace/SeasonalOverlay";
 import { SessionCompleteOverlay } from "@/components/workspace/SessionCompleteOverlay";
 import { ShareStreakDialog } from "@/components/workspace/ShareStreakDialog";
 import { SideNav } from "@/components/workspace/SideNav";
+import { StoryView } from "@/components/workspace/StoryView";
 import { SubjectsView } from "@/components/workspace/SubjectsView";
 import { type TimerMode, useFocusTimer } from "@/hooks/useFocusTimer";
 import { useFullscreenGuard } from "@/hooks/useFullscreenGuard";
@@ -92,6 +93,9 @@ function parseRoute(pathname: string): {
   if (clean === "/engram") {
     return { view: "workspace", page: "engram" };
   }
+  if (clean === "/story" || clean === "/storypage") {
+    return { view: "workspace", page: "story" };
+  }
   if (clean === "/docs" || clean === "/documentation") {
     return { view: "docs" };
   }
@@ -123,6 +127,7 @@ const PAGE_TO_PATH: Record<AppPage, string> = {
   subjects: "/subjects",
   plan: "/plan",
   engram: "/engram",
+  story: "/story",
 };
 
 export function App() {
@@ -941,6 +946,10 @@ export function App() {
                   onAddEngram={store.addEngramEntry}
                   onAdvanceStage={store.advanceEngramStage}
                 />
+              )}
+
+              {activePage === "story" && (
+                <StoryView playSound={store.state.profile.playSound} />
               )}
             </div>
           </main>

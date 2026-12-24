@@ -17,6 +17,7 @@ const NAV_ITEMS: { id: AppPage; label: string }[] = [
   { id: "subjects", label: "Subjects" },
   { id: "plan", label: "Exam Plan" },
   { id: "engram", label: "Engram" },
+  { id: "story", label: "Story" },
 ];
 
 /**

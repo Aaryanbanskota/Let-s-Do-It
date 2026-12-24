@@ -6,10 +6,12 @@ export type AchievementRarity =
   | "rare"
   | "very_rare"
   | "extreme"
+  | "extreme_2"
   | "unobtainable";
 
 export const RARITY_RANK: Record<AchievementRarity, number> = {
-  unobtainable: 6,
+  unobtainable: 7,
+  extreme_2: 6,
   extreme: 5,
   very_rare: 4,
   rare: 3,
@@ -40,6 +42,10 @@ export const RARITY_META: Record<
   extreme: {
     label: "Extreme",
     badgeClass: "border-rose-500/45 bg-rose-500/15 text-rose-300",
+  },
+  extreme_2: {
+    label: "Extreme 2 · Undefined",
+    badgeClass: "border-red-500/60 bg-red-600/20 text-red-300",
   },
   unobtainable: {
     label: "Unobtainable",
@@ -181,6 +187,16 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     isUnlocked: (s) => s.totalHoursSpent >= 50,
   },
   {
+    id: "monster-can",
+    title: "Monster Can",
+    description: "Complete 25 focus sessions — modern midnight fuel.",
+    iconSrc: "/images/story/monster-can-01.png",
+    iconScale: 1.35,
+    giver: "developer",
+    rarity: "very_rare",
+    isUnlocked: (s) => s.sessionsCount >= 25,
+  },
+  {
     id: "demon-sovereign",
     title: "Demon Sovereign",
     description: "Maintain a 30-day study streak.",
@@ -189,6 +205,16 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     giver: "king",
     rarity: "extreme",
     isUnlocked: (s) => s.streak >= 30,
+  },
+  {
+    id: "demon-sovereign-real",
+    title: "Demon Sovereign Real Crown",
+    description: "Awaken the dormant crown beyond Extreme limits (100+ hours).",
+    iconSrc: "/images/story/red-crown-01.png",
+    iconScale: 1.5,
+    giver: "king",
+    rarity: "extreme_2",
+    isUnlocked: (s) => s.totalHoursSpent >= 100,
   },
   {
     id: "void-ascendant",

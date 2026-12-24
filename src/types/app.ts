@@ -4,7 +4,8 @@ export type AppPage =
   | "focus"
   | "subjects"
   | "plan"
-  | "engram";
+  | "engram"
+  | "story";
 
 export type ClockStyle = "minimal" | "editorial" | "mono";
 export type AccountType = "local" | "cloud";

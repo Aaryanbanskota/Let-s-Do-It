@@ -97,6 +97,16 @@ const CHEST_PALETTES: Record<AchievementRarity, ChestPalette> = {
     lockKeyhole: "#450a0a",
     glowHex: "rgba(239, 68, 68, 0.55)",
   },
+  // Extreme 2: Obsidian Crimson Undefined chest
+  extreme_2: {
+    bodyDark: "#450a0a",
+    bodyMid: "#7f1d1d",
+    lid: "#b91c1c",
+    trim: "#ef4444",
+    trimLight: "#fca5a5",
+    lockKeyhole: "#1c0404",
+    glowHex: "rgba(220, 38, 38, 0.72)",
+  },
   // Unobtainable: Purple void chest
   unobtainable: {
     bodyDark: "#4c1d95",
@@ -120,6 +130,8 @@ const TIER_HINT_LINES: Record<AchievementRarity, string> = {
     "Incredible focus... a gleaming golden chest just appeared for a rare feat!",
   extreme:
     "The ground is shaking! A crimson chest of extreme discipline has been forged for you!",
+  extreme_2:
+    "The dormant seal has shattered... an Undefined Extreme 2 relic burns inside this chest!",
   unobtainable:
     "Are you sure you want to open this? If you are not capable, you will die.",
 };
